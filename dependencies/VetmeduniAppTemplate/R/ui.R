@@ -58,7 +58,7 @@ app_dimension_controls <- function(ns, width_id = "width", height_id = "height",
     width_value = 400, height_value = 300, width_label = "Subplot width (px)",
     height_label = "Subplot height (px)", width_min = 200, height_min = 200,
     max = 2000, step = 50, gap = "16px", width_help = NULL, height_help = NULL) {
-  bslib::layout_columns(col_widths = c(6, 6), gap = gap, fill = FALSE,
+  bslib::layout_columns(col_widths = c(12, 12), gap = gap, fill = FALSE,
     app_numeric_input(ns(width_id), width_label, width_value, min = width_min,
       max = max, step = step, help = width_help),
     app_numeric_input(ns(height_id), height_label, height_value, min = height_min,
