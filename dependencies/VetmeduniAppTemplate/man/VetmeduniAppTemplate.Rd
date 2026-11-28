@@ -29,6 +29,7 @@
 \alias{app_help_attributes}
 \alias{app_help_icon}
 \alias{app_help_ui}
+\alias{app_grouping_help_ui}
 \alias{app_home_ui}
 \alias{app_layout}
 \alias{app_navbar}

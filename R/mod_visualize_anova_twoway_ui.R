@@ -11,6 +11,7 @@ visualize_twoway_ui <- function(id) {
       description = "Select visualization type and adjust subplot layout, axis scaling, and figure size.",
       id = ns("sidebar"),
       VetmeduniAppTemplate::app_expander("Analysis setup", open = TRUE, id = ns("grouping_section"),
+      VetmeduniAppTemplate::app_grouping_help_ui(ns("grouping_help"), mode = "table"),
       
       with_help_tooltip(
         selectInput(

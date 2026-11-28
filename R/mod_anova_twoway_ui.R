@@ -7,6 +7,7 @@ two_way_anova_ui <- function(id) {
   list(
     config = tagList(
       VetmeduniAppTemplate::app_expander("Analysis setup", open = TRUE, id = ns("grouping_section"),
+      VetmeduniAppTemplate::app_grouping_help_ui(ns("grouping_help"), mode = "table"),
       uiOutput(ns("inputs")),
       uiOutput(ns("level_order_1")),
       uiOutput(ns("level_order_2"))
