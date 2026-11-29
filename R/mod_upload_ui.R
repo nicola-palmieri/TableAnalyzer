@@ -24,7 +24,10 @@ mod_upload_ui <- function(id) {
       ),
       uiOutput(ns("file_input")),
       uiOutput(ns("sheet_selector")),
-      uiOutput(ns("layout_example")),
+      conditionalPanel(
+        condition = sprintf("input['%s'] === 'long' || input['%s'] === 'wide'", ns("data_source"), ns("data_source")),
+        actionLink(ns("open_layout_example"), "Example layout")
+      ),
       uiOutput(ns("replicate_col_input")),
       conditionalPanel(
         condition = sprintf("output['%s']", ns("has_loaded_data")),

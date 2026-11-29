@@ -31,9 +31,8 @@ visualize_twoway_ui <- function(id) {
       
       conditionalPanel(
         condition = sprintf("input['%s'] === 'lineplot_mean_se'", ns("plot_type")),
-        fluidRow(
-          column(
-            6,
+        tagList(
+          tagList(
             with_help_tooltip(
               checkboxInput(
                 ns("lineplot_show_lines"),
@@ -43,8 +42,7 @@ visualize_twoway_ui <- function(id) {
               "Draw connecting lines between group means."
             )
           ),
-          column(
-            6,
+          tagList(
             with_help_tooltip(
               checkboxInput(
                 ns("lineplot_use_dodge"),

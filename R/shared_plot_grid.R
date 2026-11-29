@@ -142,10 +142,7 @@ plot_grid_ui <- function(id,
   if (!is.null(rows_help)) rows_input <- with_help_tooltip(rows_input, rows_help)
   if (!is.null(cols_help)) cols_input <- with_help_tooltip(cols_input, cols_help)
   
-  controls <- fluidRow(
-    column(6, rows_input),
-    column(6, cols_input)
-  )
+  controls <- tagList(rows_input, cols_input)
   if (!advanced) return(controls)
 
   div(class = "plot-grid-controls", h6("Panel layout"), controls)

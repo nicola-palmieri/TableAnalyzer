@@ -27,9 +27,9 @@ visualize_oneway_ui <- function(id) {
       
       conditionalPanel(
         condition = sprintf("input['%s'] === 'lineplot_mean_se'", ns("plot_type")),
-        fluidRow(
-          column(6, checkboxInput(ns("lineplot_show_lines"),  "Connect means with lines", value = TRUE)),
-          column(6, checkboxInput(ns("lineplot_show_jitter"), "Overlay jittered data",  value = FALSE))
+        tagList(
+          tagList( checkboxInput(ns("lineplot_show_lines"),  "Connect means with lines", value = TRUE)),
+          tagList( checkboxInput(ns("lineplot_show_jitter"), "Overlay jittered data",  value = FALSE))
         )
       ),
       

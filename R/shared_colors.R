@@ -37,7 +37,7 @@ add_color_customization_server <- function(ns,
       single_id <- paste0("single_color", id_suffix)
       single_selected <- isolate(input[[single_id]]) %||% default_color
       tagList(
-        with_help_tooltip(tagList(
+        tagList(
           tags$label(`for` = ns(paste0(single_id, "_button")), class = "control-label", "Plot color"),
           color_dropdown_input(
             ns,
@@ -45,8 +45,7 @@ add_color_customization_server <- function(ns,
             basic_color_palette,
             ncol = 4,
             selected = single_selected
-          )),
-          "Choose the colour used for the entire plot."
+          )
         )
       )
     } else {
@@ -133,7 +132,7 @@ render_color_inputs <- function(ns, data, color_var, level_order = NULL, input =
       }
       tags$div(
         style = "margin-bottom: 8px;",
-        with_help_tooltip(tagList(
+        tagList(
           tags$label(`for` = ns(paste0("col_", color_var, "_", i, id_suffix, "_button")),
             class = "control-label", lvls[i]),
           color_dropdown_input(
@@ -142,8 +141,7 @@ render_color_inputs <- function(ns, data, color_var, level_order = NULL, input =
             palette = basic_color_palette,
             ncol = 4,
             selected = selected
-          )),
-          sprintf("Pick the colour that will represent %s in the plot.", lvls[i])
+          )
         )
       )
     })

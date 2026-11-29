@@ -77,9 +77,8 @@ visualize_twoway_server <- function(id, filtered_data, model_info) {
         )
       }
       
-      fluidRow(
-        column(
-          6,
+      tagList(
+        tagList(
           with_help_tooltip(
             checkboxInput(
               ns("share_y_axis"),
@@ -89,7 +88,7 @@ visualize_twoway_server <- function(id, filtered_data, model_info) {
             "Use the same y-scale for all panels."
           )
         ),
-        column(6, jitter_widget)
+        tagList( jitter_widget)
       )
     })
     

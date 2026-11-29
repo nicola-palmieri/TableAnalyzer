@@ -11,7 +11,8 @@ mod_filter_ui <- function(id) {
       id = ns("sidebar"),
       uiOutput(ns("column_selector")),
       uiOutput(ns("filter_widgets")),
-      uiOutput(ns("na_controls"))
+      uiOutput(ns("na_controls")),
+      VetmeduniAppTemplate::app_plot_actions_ui(ns)
     ),
     div(
       class = "ta-main-panel",

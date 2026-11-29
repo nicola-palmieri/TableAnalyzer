@@ -49,16 +49,14 @@ visualize_pca_ui <- function(id, filtered_data = NULL) {
       description = "Visualize multivariate structure using a PCA biplot.",
       id = ns("sidebar"),
       VetmeduniAppTemplate::app_expander("Plot options", id = ns("options_section"),
-      fluidRow(
-        column(
-          6,
+      tagList(
+        tagList(
           with_help_tooltip(
             uiOutput(ns("pca_color_ui")),
             "Colour the samples using a grouping variable to spot patterns. Variables with more than 10 categories are not allowed."
           )
         ),
-        column(
-          6,
+        tagList(
           conditionalPanel(
             condition = sprintf("input['%s'] != 'None'", ns("pca_color")),
             with_help_tooltip(

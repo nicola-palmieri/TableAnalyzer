@@ -10,22 +10,24 @@ minimalist_selected <- function(output) {
   xml2::xml_attr(xml2::xml_find_all(document, '//option[@selected]'), 'value')
 }
 
-test_that('Upload examples are closed expanders and the type editor follows successful loads', {
+test_that('Upload examples are available through a link and the type editor follows successful loads', {
   withr::local_dir('..')
   path <- normalizePath('data/toy_animal_trial_data_long.xlsx')
   testServer(upload_server, {
     session$setInputs(data_source = 'long')
     expect_false(output$has_loaded_data)
     document <- xml2::read_html(output$layout_example$html)
-    example <- xml2::xml_find_all(document, '//details')
-    expect_length(example, 1)
-    expect_true(is.na(xml2::xml_attr(example, 'open')))
+    link <- minimalist_document(mod_upload_ui("upload"))
+    expect_length(xml2::xml_find_all(link, '//a[@id="upload-open_layout_example"]'), 1)
+    expect_match(xml2::xml_text(link), "Example layout", fixed = TRUE)
+    expect_length(xml2::xml_find_all(document, '//details'), 0)
     expect_match(xml2::xml_text(document), 'Example layout (long format)', fixed = TRUE)
-    expect_length(xml2::xml_find_all(document, '//*[@class="datatables html-widget html-fill-item"]'), 1)
+    expect_length(xml2::xml_find_all(document, '//*[contains(@class,"datatables")]'), 1)
+    expect_equal(nrow(example_layout()$data), 5L)
     session$setInputs(data_source = 'wide')
     document <- xml2::read_html(output$layout_example$html)
     expect_match(xml2::xml_text(document), 'Example layout (wide format)', fixed = TRUE)
-    expect_true(is.na(xml2::xml_attr(xml2::xml_find_first(document, '//details'), 'open')))
+    expect_match(htmltools::renderTags(mod_upload_ui("upload"))$html, "open_layout_example", fixed = TRUE)
     session$setInputs(data_source = 'long', file = data.frame(name = 'valid.xlsx', datapath = path))
     expect_gt(nrow(df()), 0)
     expect_true(output$has_loaded_data)

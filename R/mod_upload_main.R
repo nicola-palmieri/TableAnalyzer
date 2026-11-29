@@ -130,7 +130,15 @@ mod_upload_server <- function(id) {
     # -----------------------------------------------------------
     # 2️⃣ Example layout preview
     # -----------------------------------------------------------
-    output$layout_example <- renderUI({
+    observeEvent(input$open_layout_example, {
+      req(input$data_source %in% c("long", "wide"))
+      showModal(modalDialog(
+        title = "Example layout", size = "l", easyClose = TRUE,
+        uiOutput(ns("layout_example")), footer = modalButton("Close")
+      ))
+    })
+
+    example_layout <- reactive({
       req(input$data_source %in% c("long", "wide"))
       long_path <- "data/toy_animal_trial_data_long.xlsx"
       wide_path <- "data/toy_animal_trial_data_wide.xlsx"
@@ -161,26 +169,26 @@ mod_upload_server <- function(id) {
         bad <- grepl("^\\.\\.\\.[0-9]+$", names(toy))
         names(toy)[bad] <- ""
       }
-      caption <- loader$caption
-      
-      VetmeduniAppTemplate::app_expander("Example layout", id = ns("layout_example_section"),
-        div(
-          class = "ta-layout-caption text-muted small mb-2",
-          htmltools::tags$b(caption)
-        ),
+      list(caption = loader$caption, data = toy)
+    })
+
+    output$layout_example <- renderUI({
+      layout <- example_layout()
+      tagList(
+        div(class = "ta-layout-caption text-muted small mb-2", tags$b(layout$caption)),
+        DT::DTOutput(ns("layout_example_table"))
+      )
+    })
+
+    output$layout_example_table <- DT::renderDT({
       DT::datatable(
-        toy,
-        options = list(
-          dom = "t",
-          scrollX = TRUE,
-          ordering = FALSE
-        ),
+        example_layout()$data,
+        options = list(dom = "t", scrollX = TRUE, ordering = FALSE),
         rownames = FALSE,
         class = "compact stripe"
       )
-      )
-    })
-    
+    }, server = FALSE)
+
     # -----------------------------------------------------------
     # 3️⃣ File upload → detect sheets
     # -----------------------------------------------------------

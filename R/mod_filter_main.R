@@ -43,9 +43,8 @@ mod_filter_server <- function(id, uploaded_data) {
         min_val <- rng[1]
         max_val <- rng[2]
       }
-      fluidRow(
-        column(
-          6,
+      tagList(
+        tagList(
           with_help_tooltip(
             numericInput(
               ns(column_key("min_", col)), paste(col, "(min)"),
@@ -54,8 +53,7 @@ mod_filter_server <- function(id, uploaded_data) {
             sprintf("Enter the smallest value to keep for %s.", col)
           )
         ),
-        column(
-          6,
+        tagList(
           with_help_tooltip(
             numericInput(
               ns(column_key("max_", col)), paste(col, "(max)"),
@@ -142,6 +140,15 @@ mod_filter_server <- function(id, uploaded_data) {
       active_cols(character(0))
       updateSelectInput(session, "columns", choices = names(df()), selected = character(0))
     }, ignoreInit = TRUE)
+
+    observeEvent(input$reset, {
+      data <- req(df())
+      for (col in names(reactiveValuesToList(filter_state))) filter_state[[col]] <- NULL
+      active_cols(character(0))
+      updateSelectInput(session, "columns", choices = names(data), selected = character(0))
+      updateCheckboxInput(session, "drop_na_rows", value = FALSE)
+      updateSelectInput(session, "na_columns", choices = names(data), selected = names(data))
+    })
 
     observeEvent(input$columns, {
       data <- req(df())
