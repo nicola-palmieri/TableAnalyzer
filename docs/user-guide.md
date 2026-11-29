@@ -53,13 +53,12 @@ Missing values are allowed, but each analysis handles them differently:
 
 ## Upload tab (step 1)
 
-1. Choose **Data source**:
-   - **Upload (long format):** Standard long table.
-   - **Upload (wide format):** Two header rows; the app will reshape to long.
-   - **Example dataset:** Loads the bundled demo.
+1. Choose **Upload format**, or click **Load example data** to load the bundled demo:
+   - **Long format:** Standard long table.
+   - **Wide format:** Two header rows; the app will reshape to long.
 2. If uploading, select your Excel file. Pick the **Sheet** once detected.
 3. For wide format, set **Replicate column name** (defaults to `Replicate`) and the app will convert to long. Upload controls appear directly in the sidebar, without expanders.
-4. Review the preview table and validation messages.
+4. Review the dataset summary, preview table and validation messages.
 5. **Edit column types:** Click **Edit column types** to reclassify numeric columns that represent groups (e.g., dose levels) as Categorical.  
    - If you cannot find a categorical variable in later dropdowns, come back here and change its type to **Categorical**.
 
@@ -119,14 +118,14 @@ Module walkthroughs and widgets:
 - **Linear Model (LM)**
   - *Response variable(s):* One or more numeric outcomes.
   - *Categorical predictors:* Factors to include as fixed effects; each gets a level-order control. Type III tests use sum-to-zero contrasts, so coefficients represent deviations from the grand mean rather than comparisons with a reference level.
-  - *Numeric predictors:* Continuous covariates.
+  - *Numeric covariates:* Continuous covariates.
   - *Interactions:* Choose two-way interactions among categorical predictors.
-  - *Formula preview:* Shows the model formula that will be fitted.
+  - *Formula preview:* Shows the configured model formula in the main content area.
   - *Stratify by (advanced):* Optional per-group fits.
   - *Run analysis / Download results:* Fit LM(s), show summaries and diagnostics, export `.docx`.
 - **Linear Mixed Model (LMM)**
   - Same as LM plus:
-  - *Random effect(s) (categorical):* Grouping factors for random intercepts.
+  - *Random intercepts:* Grouping factors for random intercepts.
   - *Nest random effects in selection order:* Treat selected random effects as nested.
   - *Run analysis / Download results:* Fit LMM(s), show fixed/random effects, ICC, diagnostics, export `.docx`.
 - **Pairwise correlation**
