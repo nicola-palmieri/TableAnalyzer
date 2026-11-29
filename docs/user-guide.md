@@ -1,4 +1,4 @@
-# Table Analyzer v1.10 — User Guide
+# Table Analyzer v2.00 — User Guide
 
 
 The interface uses the shared Vetmeduni design: a burgundy navbar, green Home banner and metric strips, burgundy primary actions, white panels and input fields, a light gray workspace and dark text. The white Vetmeduni Austria logo appears at the navbar far right. Feedback uses green for success/running states, copper for warnings, burgundy for errors and gray for information. All branding assets are bundled for offline use.

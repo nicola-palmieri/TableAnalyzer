@@ -1,4 +1,4 @@
-# TableAnalyzer v1.10
+# TableAnalyzer v2.00
 
 TableAnalyzer is an R/Shiny app for exploring Excel datasets, fitting statistical
 models and creating publication-ready figures and reports. It is the twin companion
@@ -47,6 +47,7 @@ installation instructions below. The former shinyapps.io deployment has been ret
 ## User guide
 
 Read the [User guide](docs/user-guide.md) for input examples, controls and analysis workflows.
+See the [Changelog](CHANGELOG.md) for the changes in version 2.00.
 
 ---
 
@@ -132,9 +133,9 @@ establish that a model is appropriate for every study.
 
 If you use Table Analyzer in a publication, please cite it as:
 
-> Palmieri, N. (2026). *Table Analyzer* (Version 1.10) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.19233119
+> Palmieri, N. (2026). *Table Analyzer* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.19233119
 
-For a development checkout, also record the exact repository commit used.
+Record the application version and exact repository commit used alongside this citation.
 
 ---
 
