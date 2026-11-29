@@ -98,13 +98,6 @@ two_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
 
       validate_numeric_columns(df, resp_vals, "response variables")
 
-      for (r in resp_vals) {
-        validate(
-          need(stats::var(df[[r]], na.rm = TRUE) > 0,
-               paste("Response", r, "has zero variance and cannot be analyzed."))
-        )
-      }
-      
       # Factor 1 must have ≥ 2 levels
       validate(
         need(dplyr::n_distinct(df[[input$factor1]], na.rm = TRUE) > 1,
@@ -141,7 +134,7 @@ two_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
                     "'. Some selected levels are not present in the data."))
       )
       
-      # Stratification: each stratum must contain ≥ 2 levels for each factor
+      # Stratification cannot also be a model predictor.
       s <- strat_info()
       if (!is.null(s$var)) {
         validate(
@@ -149,21 +142,7 @@ two_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
                paste0("Stratification variable '", s$var,
                       "' cannot be the same as a predictor."))
         )
-        for (lev in s$levels) {
-          sub <- df[df[[s$var]] == lev, ]
-          
-          validate(
-            need(dplyr::n_distinct(sub[[input$factor1]], na.rm = TRUE) > 1,
-                 paste0("In stratum '", lev, "', categorical predictor '", input$factor1,
-                        "' contains fewer than two levels."))
-          )
 
-          validate(
-            need(dplyr::n_distinct(sub[[input$factor2]], na.rm = TRUE) > 1,
-                 paste0("In stratum '", lev, "', categorical predictor '", input$factor2,
-                        "' contains fewer than two levels."))
-          )
-        }
       }
       
       # --------

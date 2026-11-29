@@ -77,14 +77,6 @@ one_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
              "All selected response variables must be numeric.")
       )
       
-      # Response variance
-      for (r in resp_vals) {
-        validate(
-          need(stats::var(df[[r]], na.rm = TRUE) > 0,
-               paste("Response", r, "has zero variance and cannot be analyzed."))
-        )
-      }
-      
       # Group must have >= 2 levels
       grp <- df[[input$group]]
       validate(
@@ -117,16 +109,6 @@ one_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
                       "' cannot be the same as the categorical predictor."))
         )
 
-        for (lev in s_info$levels) {
-          sub_df <- df[df[[s_info$var]] == lev, ]
-
-          k <- dplyr::n_distinct(sub_df[[input$group]], na.rm = TRUE)
-          validate(
-            need(k > 1,
-                 paste0("In stratum '", lev, "', categorical predictor '", input$group,
-                        "' contains fewer than two levels."))
-          )
-        }
       }
       
       # -----------------------------------------------------

@@ -67,7 +67,7 @@ fit_all_models <- function(df, responses, rhs, strat_details, engine, allow_mult
 
       for (level in strat_details$levels) {
         entry <- make_entry(label = level, display = level)
-        subset_data <- df[df[[strat_details$var]] == level, , drop = FALSE]
+        subset_data <- df[!is.na(df[[strat_details$var]]) & df[[strat_details$var]] == level, , drop = FALSE]
 
         if (nrow(subset_data) == 0) {
           entry$error <- paste0("No observations available for stratum '", level, "'.")
@@ -112,6 +112,18 @@ fit_all_models <- function(df, responses, rhs, strat_details, engine, allow_mult
     }
   }
 
+  # Carry failures along with the successful models so combined exports stay complete.
+  issues <- character()
+  for (resp in names(fits)) {
+    for (entry in fits[[resp]]$strata) {
+      label <- paste0(resp, if (isTRUE(fits[[resp]]$stratified)) paste0(" (", entry$display, ")") else "")
+      if (!is.null(entry$error)) issues <- c(issues, paste0(label, ": Model fitting failed: ", entry$error))
+      warnings <- reg_model_warnings(entry$model)
+      if (length(warnings)) issues <- c(issues, paste0(label, ": ", warnings))
+    }
+  }
+  attr(flat_models, "analysis_issues") <- unique(issues)
+
   list(
     responses = responses,
     success_responses = unique(success_resps),
@@ -131,6 +143,8 @@ fit_all_models <- function(df, responses, rhs, strat_details, engine, allow_mult
 render_model_summary <- function(engine, model_obj) {
   old_opts <- options(scipen = 6)
   on.exit(options(old_opts), add = TRUE)
+  warnings <- reg_model_warnings(model_obj)
+  if (length(warnings)) cat("Model warnings:\n", paste(warnings, collapse = "\n"), "\n\n", sep = "")
   if (engine == "lm") {
     reg_display_lm_summary(model_obj)
   } else {

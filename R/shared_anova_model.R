@@ -54,6 +54,7 @@ prepare_stratified_anova <- function(
   build_formula <- function(resp) stats::as.formula(paste(anova_protect_vars(resp), "~", rhs))
   contrast_vars <- c(factor1_var, factor2_var)
   safe_fit <- purrr::safely(function(fml, data) {
+    data <- prepare_model_data(data, fml, all.vars(fml)[1])
     stats::lm(
       fml,
       data = data,
@@ -132,6 +133,7 @@ compile_anova_results <- function(model_info) {
           summary_list[[resp]] <- outputs$anova_table
           posthoc_list[[resp]] <- outputs$posthoc_table
           effects_list[[resp]] <- build_effects(outputs)
+          entry_errors <- c(entry_errors, anova_posthoc_errors(outputs))
         }
       } else {
         summary_list[[resp]] <- NULL
@@ -184,6 +186,7 @@ compile_anova_results <- function(model_info) {
       posthoc_list[[resp]][[stratum_name]] <- if (!is.null(outputs)) outputs$posthoc_table else NULL
       effects_list[[resp]][[stratum_name]] <- if (!is.null(outputs)) build_effects(outputs) else NULL
 
+      if (!is.null(outputs)) entry_error <- c(entry_error, anova_posthoc_errors(outputs))
       if (!is.null(entry$error)) {
         entry_error <- c(entry_error, entry$error)
       }

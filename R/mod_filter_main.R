@@ -71,7 +71,6 @@ mod_filter_server <- function(id, uploaded_data) {
       state <- filter_state[[col]]
       selected <- state$selected %||% c(TRUE, FALSE)
       selected <- intersect(selected, c(TRUE, FALSE))
-      if (!length(selected)) selected <- c(TRUE, FALSE)
       with_help_tooltip(
         checkboxGroupInput(
           ns(column_key("filter_", col)), label = col,
@@ -86,7 +85,6 @@ mod_filter_server <- function(id, uploaded_data) {
       state <- filter_state[[col]]
       selected <- state$selected %||% choices
       selected <- intersect(selected, choices)
-      if (!length(selected)) selected <- choices
       with_help_tooltip(
         selectInput(
           ns(column_key("filter_", col)), label = col,
@@ -169,8 +167,8 @@ mod_filter_server <- function(id, uploaded_data) {
           }
         } else {
           sel <- isolate(input[[column_key("filter_", col)]])
-          if (!is.null(sel)) {
-            filter_state[[col]] <- list(type = "categorical", selected = sel)
+          if (column_key("filter_", col) %in% names(input)) {
+            filter_state[[col]] <- list(type = "categorical", selected = sel %||% character(0))
           }
         }
       }

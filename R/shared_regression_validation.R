@@ -26,7 +26,7 @@ validate_regression_inputs <- function(df, input, engine, strat_details) {
     }
   }
 
-  # ---- 2) Validate factor level orders ----
+  # Configured orders apply to all fits; data-dependent checks run per model.
   if (length(input$fixed) > 0) {
     for (f in input$fixed) {
       ord <- input[[paste0("order_", f)]]
@@ -53,7 +53,7 @@ validate_regression_inputs <- function(df, input, engine, strat_details) {
     }
   }
 
-  # ---- 4) Require a random effect for LMM ----
+  # Require a random effect for LMM.
   if (identical(engine, "lmm")) {
     validate(
       need(length(input$random) > 0,
@@ -71,41 +71,6 @@ validate_regression_inputs <- function(df, input, engine, strat_details) {
     }
   }
 
-  # ---- 5) Validate stratification (each stratum must allow model fitting) ----
-  if (!is.null(strat_details$var)) {
-    s_var <- strat_details$var
-    for (lev in strat_details$levels) {
-      sub <- df[df[[s_var]] == lev, , drop = FALSE]
-
-      validate(
-        need(nrow(sub) > 1,
-             paste0("No sufficient observations available for stratum '", lev, "'."))    
-      )
-
-      # Each fixed factor must have =2 levels within each stratum
-      if (length(input$fixed) > 0) {
-        for (f in input$fixed) {
-          validate(
-            need(dplyr::n_distinct(sub[[f]], na.rm = TRUE) > 1,
-                 paste0("In stratum '", lev, "', predictor '", f,
-                        "' contains fewer than two levels."))
-          )
-        }
-      }
-
-      if (engine == "lmm" && length(input$random) > 0) {
-        for (r in input$random) {
-          if (!r %in% names(sub)) next
-          sub[[r]] <- droplevels(factor(sub[[r]]))
-          validate(
-            need(dplyr::n_distinct(sub[[r]], na.rm = TRUE) > 1,
-                 paste0("In stratum '", lev, "', random effect '", r,
-                        "' must have at least two levels."))
-          )
-        }
-      }
-    }
-  }
 }
 
 sanitize_random_effects <- function(df, random_vars) {

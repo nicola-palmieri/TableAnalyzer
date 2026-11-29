@@ -38,6 +38,7 @@ initialize_anova_plot_context <- function(data, info, layout_values) {
 
   list(
     data = data,
+    models = if (!is.null(info$models)) info$models else info$model,
     responses = info$responses,
     factor1 = factor1,
     factor2 = factor2,

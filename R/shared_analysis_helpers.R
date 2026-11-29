@@ -91,6 +91,22 @@ build_sum_contrasts <- function(data, variables) {
   Filter(Negate(is.null), contrast_list)
 }
 
+# Select complete observations before dropping factor levels or building contrasts.
+# All variables in the fitted formula (including random groups) define inclusion.
+prepare_model_data <- function(data, formula, response) {
+  if (!response %in% names(data) || !is.numeric(data[[response]])) {
+    stop(sprintf("Response '%s' must be numeric.", response))
+  }
+  variables <- all.vars(formula)
+  data <- droplevels(data[stats::complete.cases(data[, variables, drop = FALSE]), , drop = FALSE])
+  if (nrow(data) < 2L) stop("Not enough complete observations to fit the model.")
+  variance <- stats::var(data[[response]])
+  if (!is.finite(variance) || variance <= 0) {
+    stop(sprintf("Response '%s' has zero or non-finite variance in the model observations.", response))
+  }
+  data
+}
+
 #### Reactive helpers ####
 
 resolve_reactive <- function(value, default = NULL) {

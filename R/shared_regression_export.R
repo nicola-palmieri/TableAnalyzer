@@ -9,15 +9,28 @@ write_lm_docx_combined <- function(flat_models, file) {
   coef_entries <- list()
   rand_entries <- list()
   icc_entries <- list()
+  issues <- attr(flat_models, "analysis_issues")
 
   for (entry in flat_models) {
-    anova_entries[[length(anova_entries) + 1]] <- extract_anova_entry(entry)
-    coef_entries[[length(coef_entries) + 1]] <- extract_coef_entry(entry)
-    rand_entry <- extract_random_entry(entry)
+    extract_safely <- function(extractor, component) {
+      tryCatch(extractor(entry), error = function(e) {
+        label <- paste0(entry$response, if (!is.null(entry$stratum)) paste0(" (", entry$stratum, ")") else "")
+        issues <<- c(issues, paste0(label, ": ", component, " failed: ", conditionMessage(e)))
+        NULL
+      })
+    }
+    warnings <- reg_model_warnings(entry$model)
+    if (length(warnings)) {
+      label <- paste0(entry$response, if (!is.null(entry$stratum)) paste0(" (", entry$stratum, ")") else "")
+      issues <- c(issues, paste0(label, ": ", warnings))
+    }
+    anova_entries[[length(anova_entries) + 1]] <- extract_safely(extract_anova_entry, "Type III tests")
+    coef_entries[[length(coef_entries) + 1]] <- extract_safely(extract_coef_entry, "Coefficients")
+    rand_entry <- extract_safely(extract_random_entry, "Random effects")
     if (!is.null(rand_entry)) {
       rand_entries[[length(rand_entries) + 1]] <- rand_entry
     }
-    icc_entry <- extract_icc_entry(entry)
+    icc_entry <- extract_safely(extract_icc_entry, "ICC")
     if (!is.null(icc_entry)) {
       icc_entries[[length(icc_entries) + 1]] <- icc_entry
     }
@@ -25,6 +38,8 @@ write_lm_docx_combined <- function(flat_models, file) {
 
   combined_anova <- dplyr::bind_rows(anova_entries)
   combined_coef <- dplyr::bind_rows(coef_entries)
+  if (!nrow(combined_anova)) combined_anova <- data.frame(Response = character(), Stratum = character(), Effect = character())
+  if (!nrow(combined_coef)) combined_coef <- data.frame(Response = character(), Stratum = character(), Term = character())
   combined_rand <- if (length(rand_entries) > 0) dplyr::bind_rows(rand_entries) else NULL
   combined_icc <- if (length(icc_entries) > 0) dplyr::bind_rows(icc_entries) else NULL
 
@@ -91,18 +106,21 @@ write_lm_docx_combined <- function(flat_models, file) {
   doc <- body_add_fpar(doc, fpar(ftext(doc_title, prop = fp_text(bold = TRUE, font.size = 12))))
   doc <- insert_blank_line(doc)
 
-  doc <- body_add_fpar(doc, fpar(ftext("ANOVA (Type III)", prop = fp_text(bold = TRUE))))
-  doc <- insert_blank_line(doc)
-  doc <- body_add_flextable(
-    doc,
-    format_flextable(
-      combined_anova,
-      p_col = anova_p_col,
-      header_labels = header_anova,
-      merge_cols = merge_cols_anova
+  if (nrow(combined_anova)) {
+    doc <- body_add_fpar(doc, fpar(ftext("ANOVA (Type III)", prop = fp_text(bold = TRUE))))
+    doc <- insert_blank_line(doc)
+    doc <- body_add_flextable(
+      doc,
+      format_flextable(
+        combined_anova,
+        p_col = anova_p_col,
+        header_labels = header_anova,
+        merge_cols = merge_cols_anova
+      )
     )
-  )
-  doc <- insert_blank_line(doc)
+    doc <- insert_blank_line(doc)
+
+  }
 
   if (!is.null(combined_rand) && nrow(combined_rand) > 0) {
     doc <- body_add_fpar(doc, fpar(ftext("Random Effects", prop = fp_text(bold = TRUE))))
@@ -136,20 +154,28 @@ write_lm_docx_combined <- function(flat_models, file) {
     doc <- insert_blank_line(doc)
   }
 
-  doc <- body_add_fpar(doc, fpar(ftext("Model Coefficients", prop = fp_text(bold = TRUE))))
-  doc <- insert_blank_line(doc)
-  doc <- body_add_flextable(
-    doc,
-    format_flextable(
-      combined_coef,
-      p_col = coef_p_col,
-      header_labels = header_coef,
-      merge_cols = merge_cols_coef
+  if (nrow(combined_coef)) {
+    doc <- body_add_fpar(doc, fpar(ftext("Model Coefficients", prop = fp_text(bold = TRUE))))
+    doc <- insert_blank_line(doc)
+    doc <- body_add_flextable(
+      doc,
+      format_flextable(
+        combined_coef,
+        p_col = coef_p_col,
+        header_labels = header_coef,
+        merge_cols = merge_cols_coef
+      )
     )
-  )
+
+  }
 
   doc <- insert_blank_line(doc)
   doc <- insert_blank_line(doc, "Significance level: p < 0.05 (bold values).")
+
+  if (length(issues)) {
+    doc <- body_add_par(doc, "Model warnings / failed analyses / incomplete results", style = "Normal")
+    for (message in unique(issues)) doc <- body_add_par(doc, message, style = "Normal")
+  }
 
   print(doc, target = file)
 }

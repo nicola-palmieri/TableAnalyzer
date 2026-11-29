@@ -104,7 +104,7 @@ plot_anova_boxplot <- function(data,
       strata_plots <- list()
       for (stratum in context$strata_levels) {
         subset_rows <- !is.na(data[[context$strat_var]]) & data[[context$strat_var]] == stratum
-        subset_data <- data[subset_rows, , drop = FALSE]
+        subset_data <- anova_observations(data[subset_rows, , drop = FALSE], resp, factor1, factor2, context, stratum)
         if (nrow(subset_data) == 0) next
 
         p <- build_boxplot_panel(resp, subset_data, title_text = stratum)
@@ -119,7 +119,9 @@ plot_anova_boxplot <- function(data,
         )
       }
     } else {
-      p <- build_boxplot_panel(resp, data, title_text = "")
+      subset_data <- anova_observations(data, resp, factor1, factor2, context)
+      if (!nrow(subset_data)) next
+      p <- build_boxplot_panel(resp, subset_data, title_text = "")
       response_plots[[resp]] <- p
     }
   }

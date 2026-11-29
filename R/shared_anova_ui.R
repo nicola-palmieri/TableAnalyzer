@@ -164,13 +164,12 @@ bind_single_model_outputs <- function(output, summary_id, model_entry, factors) 
 }
 
 print_anova_summary_and_posthoc <- function(model_entry, factors) {
-  if (is.null(model_entry) || (is.list(model_entry) && is.null(model_entry$model))) {
-    cat("Model is not available.\n")
-    return(invisible(NULL))
-  }
-
   if (!is.null(model_entry$error)) {
     cat(format_safe_error_message("Model fitting failed", model_entry$error), "\n", sep = "")
+    return(invisible(NULL))
+  }
+  if (is.null(model_entry) || is.null(model_entry$model)) {
+    cat("Model is not available.\n")
     return(invisible(NULL))
   }
 

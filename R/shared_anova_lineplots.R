@@ -84,7 +84,7 @@ compute_lineplot_shared_limits <- function(context,
     if (context$has_strata && !is.null(context$strat_var) && context$strat_var %in% names(data)) {
       for (stratum in context$strata_levels) {
         subset_rows <- !is.na(data[[context$strat_var]]) & data[[context$strat_var]] == stratum
-        subset_data <- data[subset_rows, , drop = FALSE]
+        subset_data <- anova_observations(data[subset_rows, , drop = FALSE], resp, factor1, factor2, context, stratum)
         if (nrow(subset_data) == 0) next
 
         stats_df <- anova_summarise_stats(subset_data, resp, factor1, factor2)
@@ -98,12 +98,13 @@ compute_lineplot_shared_limits <- function(context,
         combined <- update_numeric_range(combined, y_values)
       }
     } else {
-      stats_df <- anova_summarise_stats(data, resp, factor1, factor2)
+      model_data <- anova_observations(data, resp, factor1, factor2, context)
+      stats_df <- anova_summarise_stats(model_data, resp, factor1, factor2)
       if (nrow(stats_df) == 0) next
       stats_df <- apply_anova_factor_levels(stats_df, factor1, factor2, context$order1, context$order2)
       y_values <- c(stats_df$.ta_mean - stats_df$.ta_se, stats_df$.ta_mean + stats_df$.ta_se)
-      if (isTRUE(include_raw) && resp %in% names(data)) {
-        y_values <- c(y_values, data[[resp]])
+      if (isTRUE(include_raw) && resp %in% names(model_data)) {
+        y_values <- c(y_values, model_data[[resp]])
       }
       combined <- update_numeric_range(combined, y_values)
     }
@@ -175,7 +176,7 @@ build_stratified_lineplot <- function(resp,
 
   for (stratum in context$strata_levels) {
     subset_rows <- !is.na(data[[context$strat_var]]) & data[[context$strat_var]] == stratum
-    subset_data <- data[subset_rows, , drop = FALSE]
+    subset_data <- anova_observations(data[subset_rows, , drop = FALSE], resp, factor1, factor2, context, stratum)
     if (nrow(subset_data) == 0) {
       next
     }
@@ -249,6 +250,7 @@ build_unstratified_lineplot <- function(resp,
                                         show_jitter,
                                         use_dodge,
                                         shared_y_limits) {
+  data <- anova_observations(data, resp, factor1, factor2, context)
   stats_df <- anova_summarise_stats(data, resp, factor1, factor2)
   if (nrow(stats_df) == 0) {
     return(list(plot = NULL, strata_panels = 0L))

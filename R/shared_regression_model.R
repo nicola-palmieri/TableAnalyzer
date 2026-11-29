@@ -5,15 +5,48 @@
 reg_fit_model <- function(dep, rhs, data, engine = c("lm", "lmm")) {
   engine <- match.arg(engine)
   form <- as.formula(reg_formula_text(dep, rhs))
+  if (dep %in% all.vars(form[[3]])) {
+    stop(sprintf("Response '%s' cannot also be a predictor in the same model.", dep))
+  }
+  data <- prepare_model_data(data, form, dep)
   fixed_form <- if (engine == "lmm") lme4::nobars(form) else form
   fixed_variables <- setdiff(all.vars(fixed_form), dep)
+  for (variable in fixed_variables) {
+    if (is.numeric(data[[variable]]) && !isTRUE(stats::var(data[[variable]]) > 0)) {
+      stop(sprintf("Numeric predictor '%s' has zero variance in the model observations.", variable))
+    }
+  }
   contrast_list <- build_sum_contrasts(data, fixed_variables)
 
-  if (engine == "lm") {
-    stats::lm(form, data = data, contrasts = contrast_list)
-  } else {
-    lmerTest::lmer(form, data = data, contrasts = contrast_list)
+  fit_warnings <- character()
+  model <- withCallingHandlers({
+    if (engine == "lm") {
+      stats::lm(form, data = data, contrasts = contrast_list)
+    } else {
+      lmerTest::lmer(form, data = data, contrasts = contrast_list)
+    }
+  }, warning = function(w) {
+    fit_warnings <<- c(fit_warnings, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  }, message = function(m) {
+    fit_warnings <<- c(fit_warnings, trimws(conditionMessage(m)))
+    invokeRestart("muffleMessage")
+  })
+  attr(model, "analysis_warnings") <- unique(fit_warnings)
+  model
+}
+
+reg_model_warnings <- function(model) {
+  if (is.null(model)) return(character())
+  warnings <- attr(model, "analysis_warnings")
+  if (inherits(model, "merMod")) {
+    warnings <- c(warnings, unlist(model@optinfo$conv$lme4$messages, use.names = FALSE))
+    if (any(model@optinfo$conv$opt != 0)) {
+      warnings <- c(warnings, paste("Optimizer convergence code:", paste(model@optinfo$conv$opt, collapse = ", ")))
+    }
+    if (lme4::isSingular(model)) warnings <- c(warnings, "Singular fit: one or more random-effect variance components are on the boundary.")
   }
+  unique(warnings[nzchar(warnings)])
 }
 
 # ---------------------------------------------------------------
@@ -281,13 +314,17 @@ tidy_regression_model <- function(model, engine) {
     )
   }
 
+  anova_error <- NULL
   anova_tbl <- tryCatch({
     if (engine == "lm") {
       car::Anova(model, type = 3)
     } else {
       anova(model, type = 3)
     }
-  }, error = function(e) NULL)
+  }, error = function(e) {
+    anova_error <<- paste("Type III tests failed:", conditionMessage(e))
+    NULL
+  })
 
   if (!is.null(anova_tbl)) {
     anova_tbl <- as.data.frame(anova_tbl)
@@ -299,7 +336,7 @@ tidy_regression_model <- function(model, engine) {
   effects <- list(metrics = metrics, anova = anova_tbl)
   if (all(vapply(effects, is.null, logical(1)))) effects <- NULL
 
-  list(summary = coef_df, effects = effects)
+  list(summary = coef_df, effects = effects, error = anova_error, warnings = reg_model_warnings(model))
 }
 
 compile_regression_results <- function(model_info, engine) {
@@ -319,9 +356,10 @@ compile_regression_results <- function(model_info, engine) {
       if (is.null(effects_list[[resp]])) effects_list[[resp]] <<- list()
       summary_list[[resp]][[label]] <<- tidy$summary
       effects_list[[resp]][[label]] <<- tidy$effects
-      if (!is.null(stratum$error)) {
+      errors <- c(stratum$error, tidy$error)
+      if (length(errors)) {
         if (is.null(errors_list[[resp]])) errors_list[[resp]] <<- list()
-        errors_list[[resp]][[label]] <<- stratum$error
+        errors_list[[resp]][[label]] <<- paste(errors, collapse = "\n")
       }
     }
 
@@ -336,9 +374,8 @@ compile_regression_results <- function(model_info, engine) {
       tidy <- tidy_regression_model(stratum$model, engine)
       summary_list[[resp]] <- tidy$summary
       effects_list[[resp]] <- tidy$effects
-      if (!is.null(stratum$error)) {
-        errors_list[[resp]] <- stratum$error
-      }
+      errors <- c(stratum$error, tidy$error)
+      if (length(errors)) errors_list[[resp]] <- paste(errors, collapse = "\n")
     }
   }
 

@@ -218,7 +218,7 @@ generate_anova_stats_entries <- function(context,
   if (has_strata) {
     for (stratum in context$strata_levels) {
       subset_rows <- !is.na(data[[context$strat_var]]) & data[[context$strat_var]] == stratum
-      subset_data <- data[subset_rows, , drop = FALSE]
+      subset_data <- anova_observations(data[subset_rows, , drop = FALSE], resp, factor1, factor2, context, stratum)
       if (nrow(subset_data) == 0) next
 
       stats_df <- anova_summarise_stats(subset_data, resp, factor1, factor2)
@@ -238,7 +238,8 @@ generate_anova_stats_entries <- function(context,
       )
     }
   } else {
-    stats_df <- anova_summarise_stats(data, resp, factor1, factor2)
+    model_data <- anova_observations(data, resp, factor1, factor2, context)
+    stats_df <- anova_summarise_stats(model_data, resp, factor1, factor2)
     if (nrow(stats_df) == 0) return(entries)
 
     stats_df <- apply_anova_factor_levels(stats_df, factor1, factor2, context$order1, context$order2)
@@ -421,153 +422,72 @@ clean_p_values_barplot <- function(x) {
 }
 
 
-# One-way annotation builder
-build_annotations_single_factor <- function(barpos,
-                                            posthoc_entry,
-                                            factor1,
-                                            stats_df,
-                                            offset_mult = 0.5) {
-  
-  if (is.null(posthoc_entry) || nrow(posthoc_entry) == 0) return(NULL)
-  
-  # --- CLEAN bar levels (remove parentheses) ---
-  levels_f1 <- gsub("[()]", "", unique(as.character(barpos[[factor1]])))
-  if (length(levels_f1) < 2) return(NULL)
-  reference <- levels_f1[1]
-  
-  # --- CLEAN posthoc contrast labels ---
-  posthoc_entry <- posthoc_entry |>
-    dplyr::mutate(
-      p.value = clean_p_values_barplot(.data$p.value),
-      contrast_clean = gsub("[()]", "", .data$contrast)
-    ) |>
-    dplyr::filter(!is.na(.data$p.value))
-  
-  if (nrow(posthoc_entry) == 0) return(NULL)
-  
-  res <- list()
-  idx <- 0L
-  
-  for (lvl in levels_f1[-1]) {
-    
-    contrasts <- c(
-      paste0(lvl, " - ", reference),
-      paste0(reference, " - ", lvl)
-    )
-    
-    # --- match using cleaned labels ---
-    row <- posthoc_entry[posthoc_entry$contrast_clean %in% contrasts, , drop = FALSE]
-    if (nrow(row) == 0) next
-    
-    p <- row$p.value[1]
-    if (is.na(p) || p >= 0.05) next
-    
-    label <- if (p < 0.001) "***" else if (p < 0.01) "**" else "*"
-    
-    # --- match bar position (also cleaned) ---
-    bar_row <- barpos[gsub("[()]", "", as.character(barpos[[factor1]])) == lvl, , drop = FALSE]
-    if (nrow(bar_row) == 0) next
-    
-    mean_val <- stats_df$.ta_mean[gsub("[()]", "", as.character(stats_df[[factor1]])) == lvl]
-    se_val   <- stats_df$.ta_se[gsub("[()]", "", as.character(stats_df[[factor1]])) == lvl]
-    
-    # --- label above SE ---
-    y_ann <- (mean_val + se_val) + se_val * offset_mult
-    
-    idx <- idx + 1L
-    res[[idx]] <- data.frame(
-      x = bar_row$x[1],
-      y = y_ann,
-      label = label
-    )
-  }
-  
-  if (length(res) == 0) return(NULL)
-  do.call(rbind, res)
+# Model-produced tables carry exact identities; never strip or split level names.
+anova_annotation_levels <- function(posthoc, levels) {
+  pairs <- attr(posthoc, "comparison_levels")
+  if (!is.null(pairs) && nrow(pairs) == nrow(posthoc)) return(pairs)
+  # Compatibility for externally supplied tables: accept only unambiguous full labels.
+  reference <- levels[1]
+  compared <- levels[-1]
+  level <- vapply(as.character(posthoc$contrast), function(label) {
+    matches <- compared[vapply(compared, function(value) label %in% c(
+      paste(value, "-", reference), paste(reference, "-", value),
+      paste0("(", value, ") - (", reference, ")"),
+      paste0("(", reference, ") - (", value, ")")
+    ), logical(1))]
+    if (length(matches) == 1L) matches else NA_character_
+  }, character(1))
+  data.frame(level = level, reference = reference, stringsAsFactors = FALSE)
 }
 
-# Two-way annotation builder
-build_annotations_two_factor <- function(barpos,
-                                         nested_posthoc,
-                                         factor1,
-                                         factor2,
-                                         stats_df,
-                                         offset_mult = 0.5) {
-  
-  if (is.null(nested_posthoc) || !is.data.frame(nested_posthoc)) return(NULL)
-  needed <- c("contrast", "p.value", factor1)
-  if (!all(needed %in% names(nested_posthoc))) return(NULL)
-  
-  df <- nested_posthoc
-  df$contrast_clean <- gsub("[()]", "", df$contrast)
-  df$p.value <- clean_p_values_barplot(df$p.value)
-  df <- df[is.finite(df$p.value), , drop = FALSE]
-  if (nrow(df) == 0) return(NULL)
-  
-  lev1 <- unique(as.character(barpos[[factor1]]))
-  lev2 <- unique(as.character(barpos[[factor2]]))
-  if (length(lev2) < 2) return(NULL)
-  
-  reference <- lev2[1]
-  
-  res <- list()
-  idx <- 0L
-  
-  for (g1 in lev1) {
-    for (lvl in lev2[lev2 != reference]) {
-      
-      lvl_clean <- gsub("[()]", "", lvl)
-      ref_clean <- gsub("[()]", "", reference)
-      
-      ct1 <- paste0(lvl_clean, " - ", ref_clean)
-      ct2 <- paste0(ref_clean, " - ", lvl_clean)
-      
-      sub <- df[
-        as.character(df[[factor1]]) == g1 &
-          df$contrast_clean %in% c(ct1, ct2),
-        ,
-        drop = FALSE
-      ]
-      
-      if (nrow(sub) == 0) next
-      
-      p <- sub$p.value[1]
-      if (is.na(p) || p >= 0.05) next
-      
-      label <- if (p < 0.001) "***" else if (p < 0.01) "**" else "*"
-      
-      bar_row <- barpos[
-        as.character(barpos[[factor1]]) == g1 &
-          as.character(barpos[[factor2]]) == lvl,
-        ,
-        drop = FALSE
-      ]
-      if (nrow(bar_row) == 0) next
-      
-      mean_val <- stats_df$.ta_mean[
-        stats_df[[factor1]] == g1 & stats_df[[factor2]] == lvl
-      ]
-      se_val <- stats_df$.ta_se[
-        stats_df[[factor1]] == g1 & stats_df[[factor2]] == lvl
-      ]
-      
-      y_ann <- (mean_val + se_val) + se_val * offset_mult
-      
-      idx <- idx + 1L
-      res[[idx]] <- data.frame(
-        x = bar_row$x[1],
-        y = y_ann,
-        label = label
-      )
-    }
+build_annotations_single_factor <- function(barpos, posthoc_entry, factor1, stats_df, offset_mult = 0.5) {
+  if (is.null(posthoc_entry) || !nrow(posthoc_entry)) return(NULL)
+  levels <- unique(as.character(barpos[[factor1]]))
+  if (length(levels) < 2L) return(NULL)
+  comparisons <- anova_annotation_levels(posthoc_entry, levels)
+  p_values <- clean_p_values_barplot(posthoc_entry$p.value)
+  annotations <- list()
+  for (i in seq_len(nrow(posthoc_entry))) {
+    p <- p_values[i]
+    level <- comparisons$level[i]
+    if (!is.finite(p) || p >= 0.05 || is.na(level)) next
+    bar <- which(as.character(barpos[[factor1]]) == level)
+    stat <- which(as.character(stats_df[[factor1]]) == level)
+    if (length(bar) != 1L || length(stat) != 1L) next
+    se <- stats_df$.ta_se[stat]
+    if (!is.finite(se)) se <- 0
+    annotations[[length(annotations) + 1L]] <- data.frame(
+      x = barpos$x[bar], y = stats_df$.ta_mean[stat] + se * (1 + offset_mult),
+      label = if (p < 0.001) "***" else if (p < 0.01) "**" else "*")
   }
-  
-  if (length(res) == 0) return(NULL)
-  do.call(rbind, res)
+  if (length(annotations)) do.call(rbind, annotations) else NULL
 }
 
+build_annotations_two_factor <- function(barpos, nested_posthoc, factor1, factor2, stats_df, offset_mult = 0.5) {
+  if (is.null(nested_posthoc) || !is.data.frame(nested_posthoc) || !nrow(nested_posthoc)) return(NULL)
+  if (!all(c("contrast", "p.value", factor1) %in% names(nested_posthoc))) return(NULL)
+  levels <- unique(as.character(barpos[[factor2]]))
+  if (length(levels) < 2L) return(NULL)
+  comparisons <- anova_annotation_levels(nested_posthoc, levels)
+  p_values <- clean_p_values_barplot(nested_posthoc$p.value)
+  annotations <- list()
+  for (i in seq_len(nrow(nested_posthoc))) {
+    p <- p_values[i]
+    level <- comparisons$level[i]
+    group <- as.character(nested_posthoc[[factor1]][i])
+    if (!is.finite(p) || p >= 0.05 || is.na(level) || is.na(group)) next
+    bar <- which(as.character(barpos[[factor1]]) == group & as.character(barpos[[factor2]]) == level)
+    stat <- which(as.character(stats_df[[factor1]]) == group & as.character(stats_df[[factor2]]) == level)
+    if (length(bar) != 1L || length(stat) != 1L) next
+    se <- stats_df$.ta_se[stat]
+    if (!is.finite(se)) se <- 0
+    annotations[[length(annotations) + 1L]] <- data.frame(
+      x = barpos$x[bar], y = stats_df$.ta_mean[stat] + se * (1 + offset_mult),
+      label = if (p < 0.001) "***" else if (p < 0.01) "**" else "*")
+  }
+  if (length(annotations)) do.call(rbind, annotations) else NULL
+}
 
-# Attach significance after building the plot
 add_significance_after_build <- function(p,
                                          stats_df,
                                          factor1,

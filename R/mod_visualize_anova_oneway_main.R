@@ -117,6 +117,7 @@ visualize_oneway_server <- function(id, filtered_data, model_info) {
       }
       
       if (is_grid_warning(chosen_result$warning)) chosen_result$plot <- NULL
+      chosen_result$source_model <- info
       chosen_result$plot_width <- plot_width
       chosen_result$plot_height <- plot_height
       chosen_result
@@ -146,6 +147,7 @@ visualize_oneway_server <- function(id, filtered_data, model_info) {
       result <- plot_snapshot()
       stored$warning <- result$warning
       stored$plot <- result$plot
+      stored$source_model <- result$source_model
       stored$layout <- result$layout
       stored$plot_width <- result$plot_width %||% plot_width_default
       stored$plot_height <- result$plot_height %||% plot_height_default
@@ -175,6 +177,8 @@ visualize_oneway_server <- function(id, filtered_data, model_info) {
     
     output$plot <- renderPlot(
       {
+        info <- model_info()
+        req(!is.null(info), identical(info, stored$source_model))
         p <- stored$plot
         if (is.null(p)) return(NULL)
         print(p)
@@ -205,6 +209,9 @@ visualize_oneway_server <- function(id, filtered_data, model_info) {
         paste0("anova_plot_", Sys.Date(), ".png")
       },
       content = function(file) {
+        info <- model_info()
+        validate(need(!is.null(info) && identical(info, stored$source_model),
+          "A plot for the current analysis is not available."))
         p <- stored$plot
         req(!is.null(p))
         

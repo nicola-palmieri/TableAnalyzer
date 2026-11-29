@@ -1,3 +1,14 @@
+# Each coefficient column identifies the actual compared and reference levels.
+anova_contrast_levels <- function(contrasts, variable, n_comparisons) {
+  coefficients <- stats::coef(contrasts)
+  columns <- tail(seq_along(coefficients), n_comparisons)
+  data.frame(
+    level = vapply(columns, function(column) as.character(coefficients[[variable]][which(coefficients[[column]] > 0)]), character(1)),
+    reference = vapply(columns, function(column) as.character(coefficients[[variable]][which(coefficients[[column]] < 0)]), character(1)),
+    stringsAsFactors = FALSE, row.names = NULL
+  )
+}
+
 #### Section: ANOVA Output Processing ####
 
 prepare_anova_outputs <- function(model_obj, factor_names) {
@@ -64,6 +75,7 @@ prepare_anova_outputs <- function(model_obj, factor_names) {
   factor_names <- unique(factor_names[!is.na(factor_names) & nzchar(factor_names)])
   posthoc_details <- list()
   posthoc_combined <- NULL
+  posthoc_levels <- NULL
   posthoc_significant <- numeric(0)
   
   # ONE-WAY POSTHOC (reference vs all)
@@ -82,6 +94,7 @@ prepare_anova_outputs <- function(model_obj, factor_names) {
         # Only reference-vs-others contrasts (clean, robust)
         contrasts <- emmeans::contrast(emm, method = "trt.vs.ctrl", ref = ref_idx, enhance.levels = FALSE)
         res_df <- as.data.frame(summary(contrasts))
+        attr(res_df, "comparison_levels") <- anova_contrast_levels(contrasts, f1, nrow(res_df))
         
         res_df$Factor <- f1
         res_df
@@ -91,6 +104,7 @@ prepare_anova_outputs <- function(model_obj, factor_names) {
       if (is.data.frame(res)) {
         posthoc_details[[f1]] <- list(table = res, error = NULL)
         posthoc_combined <- res
+        posthoc_levels <- attr(res, "comparison_levels")
       } else {
         posthoc_details[[f1]] <- list(table = NULL, error = res$error)
       }
@@ -127,6 +141,7 @@ prepare_anova_outputs <- function(model_obj, factor_names) {
       )
       
       df <- as.data.frame(summary(contrasts_nested))
+      identities <- anova_contrast_levels(contrasts_nested, f2, nrow(df))
       df$Factor <- paste0(f2, "_within_", f1)
 
       # Ensure f1 column exists (grouping variable)
@@ -138,10 +153,13 @@ prepare_anova_outputs <- function(model_obj, factor_names) {
       f1_levels <- levels(model_obj$model[[f1]])
       if (!is.null(f1_levels)) {
         df[[f1]] <- factor(df[[f1]], levels = f1_levels)
-        df <- df[order(df[[f1]]), , drop = FALSE]
+        ordering <- order(df[[f1]])
+        df <- df[ordering, , drop = FALSE]
+        identities <- identities[ordering, , drop = FALSE]
       }
 
       df[[f1]] <- as.character(df[[f1]])
+      attr(df, "comparison_levels") <- identities
       df
       
     }, error = function(e) list(error = e$message))
@@ -150,6 +168,7 @@ prepare_anova_outputs <- function(model_obj, factor_names) {
       key <- paste0(f2, "_within_", f1)
       posthoc_details[[key]] <- list(table = res_nested, error = NULL)
       posthoc_combined <- dplyr::bind_rows(posthoc_combined, res_nested)
+      posthoc_levels <- attr(res_nested, "comparison_levels")
     } else {
       key <- paste0(f2, "_within_", f1)
       posthoc_details[[key]] <- list(table = NULL, error = res_nested$error)
@@ -176,6 +195,8 @@ prepare_anova_outputs <- function(model_obj, factor_names) {
     }
   }
   
+  if (!is.null(posthoc_combined)) attr(posthoc_combined, "comparison_levels") <- posthoc_levels
+
   list(
     error = NULL,
     anova_object = anova_obj,
@@ -215,6 +236,8 @@ download_all_anova_results <- function(models_info, file) {
         errors <- c(errors, paste0(resp, ": ", outputs$error))
         next
       }
+      posthoc_errors <- anova_posthoc_errors(outputs)
+      if (length(posthoc_errors)) errors <- c(errors, paste0(resp, ": ", posthoc_errors))
       anova_obj <- outputs$anova_object
       if (is.null(anova_obj)) {
         errors <- c(errors, paste0(resp, ": ANOVA results are unavailable."))
@@ -252,6 +275,8 @@ download_all_anova_results <- function(models_info, file) {
           errors <- c(errors, paste0(resp, " (", stratum, "): ", outputs$error))
           next
         }
+        posthoc_errors <- anova_posthoc_errors(outputs)
+        if (length(posthoc_errors)) errors <- c(errors, paste0(resp, " (", stratum, "): ", posthoc_errors))
         anova_obj <- outputs$anova_object
         if (is.null(anova_obj)) {
           errors <- c(errors, paste0(resp, " (", stratum, "): ANOVA results are unavailable."))
@@ -291,7 +316,8 @@ download_all_anova_results <- function(models_info, file) {
   write_anova_docx(
     content = list(
       anova_results = combined_anova,
-      contrast_results = combined_contrasts
+      contrast_results = combined_contrasts,
+      errors = errors
     ),
     file = file
   )
@@ -510,5 +536,18 @@ write_anova_docx <- function(content, file, response_name = NULL, stratum_label 
 
   doc <- add_blank_line(doc)
   doc <- add_blank_line(doc, "Significance level: p < 0.05 (bold values).")
+  if (length(content$errors)) {
+    doc <- body_add_par(doc, "Failed analyses / incomplete results", style = "Normal")
+    for (message in unique(content$errors)) doc <- body_add_par(doc, message, style = "Normal")
+  }
+
   print(doc, target = file)
+}
+
+anova_posthoc_errors <- function(outputs) {
+  errors <- lapply(names(outputs$posthoc_details), function(factor) {
+    message <- outputs$posthoc_details[[factor]]$error
+    if (is.null(message)) character() else paste0("Post-hoc computation failed (", factor, "): ", message)
+  })
+  unlist(errors, use.names = FALSE)
 }
