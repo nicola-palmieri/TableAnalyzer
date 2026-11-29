@@ -163,7 +163,7 @@ mod_upload_server <- function(id) {
       }
       caption <- loader$caption
       
-      tagList(
+      VetmeduniAppTemplate::app_expander("Example layout", id = ns("layout_example_section"),
         div(
           class = "ta-layout-caption text-muted small mb-2",
           htmltools::tags$b(caption)
@@ -283,6 +283,9 @@ mod_upload_server <- function(id) {
     # 5️⃣ Column Type Editor (New, Modal-based)
     # -----------------------------------------------------------
     
+    output$has_loaded_data <- function(...) !is.null(df())
+    outputOptions(output, "has_loaded_data", suspendWhenHidden = FALSE)
+
     # Open modal when clicking the button
     observeEvent(input$open_type_editor, {
       data <- df()

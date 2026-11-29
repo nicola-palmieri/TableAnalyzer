@@ -10,8 +10,8 @@ mod_filter_ui <- function(id) {
       description = "Select the columns to focus on and adjust the filters to refine the dataset for analysis.",
       id = ns("sidebar"),
       uiOutput(ns("column_selector")),
-      uiOutput(ns("na_controls")),
-      uiOutput(ns("filter_widgets"))
+      uiOutput(ns("filter_widgets")),
+      uiOutput(ns("na_controls"))
     ),
     div(
       class = "ta-main-panel",

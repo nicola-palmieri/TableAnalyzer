@@ -37,7 +37,12 @@ review_colors <- function(directory, methods_filter = character()) {
   }
   figures <- function(name, prefix = NULL) {
     set(main_nav = "visualize_tab")
-    if (is.null(prefix)) { app$wait_for_idle(); snapshot(name); return() }
+    if (is.null(prefix) || identical(prefix, "visualize-pca")) {
+      app$wait_for_idle()
+      if (!is.null(prefix)) app$wait_for_js("document.querySelector('#visualize-pca-plot img')?.naturalWidth > 0")
+      snapshot(name)
+      return()
+    }
     id <- paste0(prefix, "-plot_type")
     ready(id)
     choices <- app$get_js(sprintf("Object.keys(document.getElementById(%s).selectize.options)", js(id)))

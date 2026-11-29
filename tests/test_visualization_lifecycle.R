@@ -22,8 +22,11 @@ test_that("five persistent visual panels have independent namespaces and visibil
   }
   ids <- xml2::xml_attr(xml2::xml_find_all(document, "//*[@id]"), "id")
   expect_equal(anyDuplicated(ids), 0L)
-  for (key in c("oneway", "twoway", "ggpairs", "pca", "descriptive")) {
+  for (key in c("oneway", "twoway", "descriptive")) {
     expect_true(paste0("visualize-", key, "-plot_type") %in% ids)
+  }
+  for (key in c("ggpairs", "pca")) {
+    expect_false(paste0("visualize-", key, "-plot_type") %in% ids)
   }
 })
 

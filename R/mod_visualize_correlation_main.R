@@ -59,13 +59,13 @@ visualize_ggpairs_server <- function(id, filtered_data, model_fit, reset_trigger
       }, once = TRUE)
     }, ignoreInit = FALSE)
 
-    output$show_controls <- reactive({
-      !is.null(correlation_info()) && identical(input$plot_type, "GGPairs")
-    })
+    output$show_controls <- function(...) {
+      !is.null(correlation_info())
+    }
 
-    output$show_placeholder <- reactive({
+    output$show_placeholder <- function(...) {
       is.null(correlation_info())
-    })
+    }
 
     outputOptions(output, "show_controls", suspendWhenHidden = FALSE)
     outputOptions(output, "show_placeholder", suspendWhenHidden = FALSE)
@@ -78,7 +78,6 @@ visualize_ggpairs_server <- function(id, filtered_data, model_fit, reset_trigger
     )
 
     observeEvent(input$reset, {
-      updateSelectInput(session, "plot_type", selected = "GGPairs")
       token <- (isolate(local_reset_token()) %||% 0L) + 1L
       apply_reset(paste0("local_", token))
       local_reset_token(token)

@@ -48,17 +48,6 @@ visualize_pca_ui <- function(id, filtered_data = NULL) {
       title = "PCA",
       description = "Visualize multivariate structure using a PCA biplot.",
       id = ns("sidebar"),
-      VetmeduniAppTemplate::app_expander("Analysis setup", open = TRUE, id = ns("grouping_section"),
-      with_help_tooltip(
-        selectInput(
-          ns("plot_type"),
-          label = "Select visualization type",
-          choices = c("PCA biplot" = "biplot"),
-          selected = "biplot"
-        ),
-        "Pick how the PCA results should be displayed."
-      )
-      ),
       VetmeduniAppTemplate::app_expander("Plot options", id = ns("options_section"),
       fluidRow(
         column(
@@ -86,32 +75,15 @@ visualize_pca_ui <- function(id, filtered_data = NULL) {
           )
         )
       ),
-      fluidRow(
-        column(
-          6,
-          with_help_tooltip(
-            selectInput(
-              ns("pca_label"),
-              label = "Label points by",
-              choices = all_choices,
-              selected = "None"
-            ),
-            "Add text labels from a column to identify each sample."
-          )
-        ),
-        column(
-          6,
-          with_help_tooltip(
-            numericInput(
-              ns("pca_label_size"),
-              label = "Label size",
-              value = 2,
-              min = 0.5,
-              max = 6,
-              step = 0.5
-            ),
-            "Control how large the text labels assigned to points appear on the plot."
-          )
+      with_help_tooltip(
+        selectInput(ns("pca_label"), "Label points by", choices = all_choices, selected = "None"),
+        "Add text labels from a column to identify each sample."
+      ),
+      conditionalPanel(
+        condition = sprintf("input['%s'] && input['%s'] != 'None'", ns("pca_label"), ns("pca_label")),
+        with_help_tooltip(
+          numericInput(ns("pca_label_size"), "Label size", value = 2, min = 0.5, max = 6, step = 0.5),
+          "Control how large the text labels assigned to points appear on the plot."
         )
       ),
       with_help_tooltip(
@@ -127,34 +99,17 @@ visualize_pca_ui <- function(id, filtered_data = NULL) {
         ),
         "Split the plot into small multiples based on a grouping variable."
       ),
-      fluidRow(
-        column(
-          6,
-          with_help_tooltip(
-            div(
-              style = "padding-top: 24px;",
-              checkboxInput(
-                ns("show_loadings"),
-                label = "Show loadings",
-                value = FALSE
-              )
-            ),
-            "Display arrows that show how each original variable contributes to the components."
-          )
-        ),
-        column(
-          6,
-          with_help_tooltip(
-            numericInput(
-              ns("loading_scale"),
-              label = "Loading arrow scale",
-              value = 1.2, min = 0.1, max = 5, step = 0.1
-            ),
-            "Stretch or shrink the loading arrows to make them easier to read."
-          )
+      with_help_tooltip(
+        checkboxInput(ns("show_loadings"), "Show loadings", value = FALSE),
+        "Display arrows that show how each original variable contributes to the components."
+      ),
+      conditionalPanel(
+        condition = sprintf("input['%s'] === true", ns("show_loadings")),
+        with_help_tooltip(
+          numericInput(ns("loading_scale"), "Loading arrow scale", value = 1.2, min = 0.1, max = 5, step = 0.1),
+          "Stretch or shrink the loading arrows to make them easier to read."
         )
-      )
-      ,
+      ),
       uiOutput(ns("layout_controls"))
       ),
       subplot_size_ui(

@@ -26,7 +26,10 @@ mod_upload_ui <- function(id) {
       uiOutput(ns("sheet_selector")),
       uiOutput(ns("layout_example")),
       uiOutput(ns("replicate_col_input")),
-      actionButton(ns("open_type_editor"), "Edit column types", class = "w-100"),
+      conditionalPanel(
+        condition = sprintf("output['%s']", ns("has_loaded_data")),
+        actionButton(ns("open_type_editor"), "Edit column types", class = "w-100")
+      ),
       uiOutput(ns("type_editor_modal"))
       
     ),

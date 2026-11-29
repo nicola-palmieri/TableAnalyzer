@@ -107,7 +107,6 @@ visualize_pca_server <- function(id, filtered_data, model_fit, reset_trigger = r
     pending_reset_token <- reactiveVal(NULL)
 
     reset_pca_inputs <- function() {
-      updateSelectInput(session, "plot_type", selected = "biplot")
       updateSelectInput(session, "pca_color", selected = "None")
       updateSelectInput(session, "pca_shape", selected = "None")
       updateSelectInput(session, "pca_label", selected = "None")
@@ -310,8 +309,6 @@ visualize_pca_server <- function(id, filtered_data, model_fit, reset_trigger = r
 
     plot_info <- VetmeduniAppTemplate::app_plot_snapshot(function() {
       VetmeduniAppTemplate::app_plot_numeric(input$plot_base_size, VetmeduniAppTemplate::PLOT_BASE_SIZE, min = 6, max = 30, label = "Base size")
-      req(input$plot_type)
-      validate(need(input$plot_type == "biplot", "Unsupported plot type."))
 
       entry <- pca_entry()
       plot_w <- input$plot_width

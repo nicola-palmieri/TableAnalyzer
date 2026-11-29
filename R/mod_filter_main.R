@@ -234,6 +234,7 @@ mod_filter_server <- function(id, uploaded_data) {
       data <- req(df())
       cols <- names(data)
       tagList(
+        tags$hr(),
         checkboxInput(
           ns("drop_na_rows"),
           label = "Drop rows with any NA in selected columns",
@@ -251,8 +252,7 @@ mod_filter_server <- function(id, uploaded_data) {
             ),
             "Rows containing at least one NA in these columns will be removed."
           )
-        ),
-        tags$hr()
+        )
       )
     })
 
