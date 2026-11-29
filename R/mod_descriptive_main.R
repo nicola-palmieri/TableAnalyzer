@@ -3,7 +3,15 @@ descriptive_server <- function(id, filtered_data, reset_trigger = reactive(NULL)
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
     df <- filtered_data
-    require_current <- analysis_download_guard(df, reactive(input$run), reset_trigger)
+    require_current <- analysis_download_guard(df, reactive(input$run), reset_trigger,
+      configuration = reactive(list(
+      input$cat_vars,
+      input$num_vars,
+      input[["strat-stratify_var"]],
+      input[["strat-strata_order"]]
+    )))
+    output$download_ready <- function(...) tryCatch({ require_current(); TRUE }, error = function(e) FALSE)
+    outputOptions(output, "download_ready", suspendWhenHidden = FALSE)
 
     # ------------------------------------------------------------
     # Dynamic inputs

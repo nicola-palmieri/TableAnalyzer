@@ -178,6 +178,12 @@ mod_analyze_server <- function(id, filtered_data, modules = analysis_module_regi
       srv()
     })
     
+    output$download_ready <- function(...) {
+      isTRUE(has_run()) && !isTRUE(data_changed_since_run()) &&
+        !is.null(tryCatch(model_out(), error = function(e) NULL))
+    }
+    outputOptions(output, "download_ready", suspendWhenHidden = FALSE)
+
     list(
       results = model_out,
       selection = reactive({

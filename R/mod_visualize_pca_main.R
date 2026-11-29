@@ -200,7 +200,7 @@ visualize_pca_server <- function(id, filtered_data, model_fit, reset_trigger = r
       tagList(
         selectInput(
           ns("pca_color"),
-          label = "Color points by",
+          label = "Color by",
           choices = choices,
           selected = selected
         ),
@@ -217,7 +217,7 @@ visualize_pca_server <- function(id, filtered_data, model_fit, reset_trigger = r
       tagList(
         selectInput(
           ns("pca_shape"),
-          label = "Shape points by",
+          label = "Shape by",
           choices = choices,
           selected = selected
         ),

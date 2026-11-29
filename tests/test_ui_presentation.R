@@ -7,7 +7,7 @@ test_that("analysis choices and data-table controls stay complete and compact", 
     width = 1440, height = 1000, timeout = 60000)
   on.exit(app$stop())
   app$set_inputs(main_nav = "upload_tab")
-  app$set_inputs(`upload-data_source` = "example")
+  app$click("upload-load_example")
   app$wait_for_js("document.querySelectorAll('#upload-preview tbody tr').length > 1")
   app$set_inputs(main_nav = "analysis_tab")
   app$wait_for_js("document.getElementById('analysis-analysis_type')?.selectize != null")
@@ -27,7 +27,7 @@ test_that("analysis choices and data-table controls stay complete and compact", 
   }
   app$set_window_size(width = 1440, height = 1000)
   app$set_inputs(main_nav = "upload_tab")
-  app$set_inputs(`upload-data_source` = "example")
+  app$click("upload-load_example")
   app$wait_for_js("document.querySelectorAll('#upload-preview tbody tr').length > 1")
   expect_true(app$get_js("(() => {const t=document.querySelector('#upload-preview .upload-table-toolbar'); const a=t.querySelector('.dataTables_length').getBoundingClientRect(); const b=t.querySelector('.dataTables_filter').getBoundingClientRect(); return Math.abs(a.top-b.top)<5;})()"))
   app$set_window_size(width = 390, height = 844)

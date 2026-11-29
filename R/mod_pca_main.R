@@ -3,7 +3,12 @@ pca_server <- function(id, filtered_data, reset_trigger = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
     df <- reactive(filtered_data())
-    require_current <- analysis_download_guard(df, reactive(input$run_pca), reset_trigger)
+    require_current <- analysis_download_guard(df, reactive(input$run_pca), reset_trigger,
+      configuration = reactive(list(
+      input$vars
+    )))
+    output$download_ready <- function(...) tryCatch({ require_current(); TRUE }, error = function(e) FALSE)
+    outputOptions(output, "download_ready", suspendWhenHidden = FALSE)
 
     # Dynamically populate numeric variable list (re-rendered with UI)
     output$vars_ui <- renderUI({

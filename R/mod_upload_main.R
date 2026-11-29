@@ -4,6 +4,8 @@ mod_upload_server <- function(id) {
     ns <- session$ns
     df <- reactiveVal(NULL)
     editable_cols <- reactiveVal(NULL)
+    active_file <- reactiveVal(NULL)
+    file_input_generation <- reactiveVal(0L)
 
     render_validation <- function(text) {
       output$validation_msg <- renderText(text)
@@ -42,13 +44,11 @@ mod_upload_server <- function(id) {
       output$preview <- renderDT(
         data,
         options = VetmeduniAppTemplate::app_table_options(options = list(
-          pageLength = 10, lengthChange = TRUE,
-          lengthMenu = c(10, 25, 50, 100),
           columnDefs = list(
             list(targets = "_all", className = "dt-nowrap")
           )
         )),
-        class = "display nowrap"
+        class = "compact stripe"
       )
       if (!is.null(success_message)) {
         render_validation(success_message)
@@ -74,35 +74,27 @@ mod_upload_server <- function(id) {
       output$sheet_selector <- renderUI(NULL)
       output$preview <- renderDT(data.frame())
 
-      if (input$data_source == "example") {
-        path <- "data/toy_animal_trial_data_long.xlsx"
-        validate(need(file.exists(path), "⚠️ Example dataset not found in data folder."))
-        safe_result <- safe_call(readxl::read_excel, path)
-        if (!handle_safe_result(
-          safe_result,
-          "Error preparing example dataset",
-          "📂 Loaded built-in example dataset.",
-          "Error preparing example dataset"
-        )) {
-          return()
-        }
-      } else {
-        render_validation("Please upload an Excel file.")
-      }
-    }, ignoreInit = FALSE)
+      active_file(NULL)
+      render_validation("Please upload an Excel file.")
+    }, ignoreInit = FALSE, priority = 100)
+
+    observeEvent(input$load_example, {
+      active_file(NULL)
+      file_input_generation(file_input_generation() + 1L)
+      output$sheet_selector <- renderUI(NULL)
+      path <- "data/toy_animal_trial_data_long.xlsx"
+      validate(need(file.exists(path), "⚠️ Example dataset not found in data folder."))
+      handle_safe_result(safe_call(readxl::read_excel, path),
+        "Error preparing example dataset", "📂 Loaded built-in example dataset.",
+        "Error preparing example dataset")
+    })
 
     output$file_input <- renderUI({
       req(input$data_source)
-      if (input$data_source == "example") {
-        return(NULL)
-      }
-
+      file_input_generation()
       with_help_tooltip(
-        fileInput(
-          ns("file"),
-          "Upload Excel file (.xlsx / .xls / .xlsm)",
-          accept = c(".xlsx", ".xls", ".xlsm")
-        ),
+        fileInput(ns("file"), "Upload Excel file (.xlsx / .xls / .xlsm)",
+          accept = c(".xlsx", ".xls", ".xlsm")),
         "Provide the Excel workbook that stores your study measurements."
       )
     })
@@ -193,7 +185,8 @@ mod_upload_server <- function(id) {
     # 3️⃣ File upload → detect sheets
     # -----------------------------------------------------------
     observeEvent(input$file, {
-      req(input$data_source != "example")
+      req(input$data_source %in% c("long", "wide"))
+      active_file(input$file)
 
       ext <- tolower(tools::file_ext(input$file$name))
       if (!ext %in% c("xlsx", "xls", "xlsm")) {
@@ -239,8 +232,8 @@ mod_upload_server <- function(id) {
     # 4️⃣ Load selected sheet (handles both long & wide)
     # -----------------------------------------------------------
     load_selected_sheet <- function(sheet_name, render_success = TRUE) {
-      req(input$file, input$data_source != "example")
-      path <- input$file$datapath
+      req(active_file())
+      path <- active_file()$datapath
 
       if (input$data_source == "wide") {
         replicate_col <- input$replicate_col
@@ -277,13 +270,13 @@ mod_upload_server <- function(id) {
       )
     }
 
-    observeEvent(list(input$sheet, input$data_source), {
-      req(input$file, input$sheet, input$data_source != "example")
+    observeEvent(input$sheet, {
+      req(active_file(), input$sheet)
       load_selected_sheet(input$sheet)
     })
 
     observeEvent(input$replicate_col, {
-      req(input$file, input$sheet, input$data_source == "wide")
+      req(active_file(), input$sheet, input$data_source == "wide")
       load_selected_sheet(input$sheet)
     }, ignoreInit = TRUE)
     
@@ -291,6 +284,8 @@ mod_upload_server <- function(id) {
     # 5️⃣ Column Type Editor (New, Modal-based)
     # -----------------------------------------------------------
     
+    output$metrics <- renderUI(table_dataset_metrics(df()))
+
     output$has_loaded_data <- function(...) !is.null(df())
     outputOptions(output, "has_loaded_data", suspendWhenHidden = FALSE)
 

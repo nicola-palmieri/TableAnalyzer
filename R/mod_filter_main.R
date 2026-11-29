@@ -288,17 +288,17 @@ mod_filter_server <- function(id, uploaded_data) {
       droplevels(filtered)
     })
 
+    output$metrics <- renderUI(table_dataset_metrics(filtered_df(), nrow(df())))
+
     # --- 4. Preview table ---
     output$filtered_preview <- renderDT(
       filtered_df(),
       options = VetmeduniAppTemplate::app_table_options(options = list(
-        pageLength = 10, lengthChange = TRUE,
-        lengthMenu = c(10, 25, 50, 100),
         columnDefs = list(
           list(targets = "_all", className = "dt-nowrap")
         )
       )),
-      class = "display nowrap"
+      class = "compact stripe"
     )
 
     # --- 5. Return filtered data downstream ---

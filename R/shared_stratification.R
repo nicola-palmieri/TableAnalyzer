@@ -30,6 +30,8 @@ stratification_server <- function(id, data) {
       d
     })
     
+    orders <- table_level_orders(input, df, reactive(list(strata_order = input$stratify_var)))
+
     # ---- UI: variable selector ----
     output$stratify_var_ui <- renderUI({
       d <- req(df())
@@ -64,10 +66,10 @@ stratification_server <- function(id, data) {
           ns("strata_order"),
           "Order of levels",
           choices = available_levels,
-          selected = available_levels,
+          selected = isolate(orders())[[input$stratify_var]] %||% available_levels,
           multiple = TRUE
         ),
-        "Decide which group levels to include and in what order they should appear."
+        "Arrange all group levels; ordering does not exclude observations."
       )
     })
     
@@ -75,7 +77,7 @@ stratification_server <- function(id, data) {
     reactive({
       list(
         var = if (identical(input$stratify_var, "None")) NULL else input$stratify_var,
-        levels = input$strata_order
+        levels = orders()[[input$stratify_var %||% "None"]]
       )
     })
   })

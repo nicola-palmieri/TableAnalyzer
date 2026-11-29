@@ -56,9 +56,19 @@ mod_analyze_ui <- function(id, modules = analysis_module_registry()) {
           conditionalPanel(
             condition = sprintf("input['%s'] === %s", ns("analysis_type"),
               as.character(jsonlite::toJSON(method, auto_unbox = TRUE))),
-            mod$ui(ns(mod$id))$download)
+            conditionalPanel(
+              condition = sprintf("output['%s'] && output['%s']", ns("download_ready"), ns(paste0(mod$id, "-download_ready"))),
+              mod$ui(ns(mod$id))$download))
         }))
       ),
+      lapply(c("Linear Model (LM)", "Linear Mixed Model (LMM)"), function(method) {
+        mod <- modules[[method]]
+        if (is.null(mod)) return(NULL)
+        conditionalPanel(
+          condition = sprintf("input['%s'] === %s", ns("analysis_type"),
+            as.character(jsonlite::toJSON(method, auto_unbox = TRUE))),
+          uiOutput(ns(paste0(mod$id, "-formula_preview"))))
+      }),
       div(
         class = "ta-analysis-results",
         uiOutput(ns("results_panel"))

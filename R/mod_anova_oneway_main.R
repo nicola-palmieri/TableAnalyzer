@@ -2,11 +2,23 @@
 one_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
-    require_current <- analysis_download_guard(filtered_data, reactive(input$run), reset_trigger)
+    require_current <- analysis_download_guard(filtered_data, reactive(input$run), reset_trigger,
+      configuration = reactive(list(
+      input$group,
+      input$order,
+      input[["response-response"]],
+      input[["response-multi_resp"]],
+      input[["strat-stratify_var"]],
+      input[["strat-strata_order"]]
+    )))
+    output$download_ready <- function(...) tryCatch({ require_current(); TRUE }, error = function(e) FALSE)
+    outputOptions(output, "download_ready", suspendWhenHidden = FALSE)
     
     responses <- multi_response_server("response", filtered_data)
     strat_info <- stratification_server("strat", filtered_data)
     
+    orders <- table_level_orders(input, filtered_data, reactive(list(order = input$group)))
+
     # -----------------------------------------------------
     # UI inputs
     # -----------------------------------------------------
@@ -47,7 +59,7 @@ one_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
           ns("order"),
           "Order of levels (first = post-hoc reference)",
           choices = levels,
-          selected = levels,
+          selected = isolate(orders())[[input$group]] %||% levels,
           multiple = TRUE
         ),
         "Arrange the group levels; the first level is used as the reference for post-hoc comparisons."
@@ -59,6 +71,7 @@ one_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
     # -----------------------------------------------------
     models <- eventReactive(input$run, {
       df <- filtered_data()
+      order <- orders()[[input$group %||% "None"]]
       req(df, input$group)
       
       resp_vals <- responses()
@@ -86,13 +99,13 @@ one_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
       
       # Order must have >= 2 items
       validate(
-        need(length(input$order) > 1,
+        need(length(order) > 1,
              paste0("The level order for '", input$group, "' must contain at least two levels."))
       )
       
       # Order must match data
       actual_levels <- unique(grp)
-      missing_levels <- setdiff(input$order, actual_levels)
+      missing_levels <- setdiff(order, actual_levels)
       validate(
         need(length(missing_levels) == 0,
              paste0("Invalid level order for '", input$group,
@@ -119,7 +132,7 @@ one_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
         responses = resp_vals,
         model = "oneway_anova",
         factor1_var = input$group,
-        factor1_order = input$order,
+        factor1_order = order,
         stratification = strat_info()
       )
     })

@@ -80,7 +80,8 @@ test_that('PCA and correlation omit redundant selectors and PCA has only meaning
   for (ui in list(visualize_pca_ui('pca'), visualize_ggpairs_ui('correlation'))) {
     document <- minimalist_document(ui)
     expect_length(xml2::xml_find_all(document, '//select[contains(@id,"plot_type")]'), 0)
-    expect_false('Analysis setup' %in% xml2::xml_text(xml2::xml_find_all(document, '//summary')))
+    expect_identical('Analysis setup' %in% xml2::xml_text(xml2::xml_find_all(document, '//summary')),
+      grepl('pca-grouping_section', htmltools::renderTags(ui)$html, fixed = TRUE))
   }
   document <- minimalist_document(pca_ui('analysis')$config)
   expect_identical(xml2::xml_text(xml2::xml_find_all(document, '//summary')), 'Analysis setup')

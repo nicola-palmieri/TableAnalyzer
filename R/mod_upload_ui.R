@@ -12,15 +12,14 @@ mod_upload_ui <- function(id) {
       with_help_tooltip(
         radioButtons(
           ns("data_source"),
-          label = "Data source",
+          label = "Upload format",
           choices = c(
-            "Upload (long format)" = "long",
-            "Upload (wide format)" = "wide",
-            "Example dataset" = "example"
+            "Long format" = "long",
+            "Wide format" = "wide"
           ),
           selected = "long"
         ),
-        "Decide whether to explore the built-in example data or load your own table."
+        "Choose the format of your Excel workbook."
       ),
       uiOutput(ns("file_input")),
       uiOutput(ns("sheet_selector")),
@@ -29,6 +28,8 @@ mod_upload_ui <- function(id) {
         actionLink(ns("open_layout_example"), "Example layout")
       ),
       uiOutput(ns("replicate_col_input")),
+      actionButton(ns("load_example"), "Load example data",
+        icon = icon("flask"), class = "btn-outline-secondary w-100"),
       conditionalPanel(
         condition = sprintf("output['%s']", ns("has_loaded_data")),
         actionButton(ns("open_type_editor"), "Edit column types", class = "w-100")
@@ -40,6 +41,7 @@ mod_upload_ui <- function(id) {
       class = "ta-main-panel",
       h4("Data preview"),
       verbatimTextOutput(ns("validation_msg")),
+      uiOutput(ns("metrics")),
       DTOutput(ns("preview"))
     )
   )

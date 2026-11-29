@@ -3,7 +3,14 @@ ggpairs_server <- function(id, data_reactive, reset_trigger = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
     df <- reactive(data_reactive())
-    require_current <- analysis_download_guard(df, reactive(input$run), reset_trigger)
+    require_current <- analysis_download_guard(df, reactive(input$run), reset_trigger,
+      configuration = reactive(list(
+      input$vars,
+      input[["strat-stratify_var"]],
+      input[["strat-strata_order"]]
+    )))
+    output$download_ready <- function(...) tryCatch({ require_current(); TRUE }, error = function(e) FALSE)
+    outputOptions(output, "download_ready", suspendWhenHidden = FALSE)
 
     strat_info <- stratification_server("strat", df)
 

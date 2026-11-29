@@ -2,11 +2,26 @@
 two_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
-    require_current <- analysis_download_guard(filtered_data, reactive(input$run), reset_trigger)
+    require_current <- analysis_download_guard(filtered_data, reactive(input$run), reset_trigger,
+      configuration = reactive(list(
+      input$factor1,
+      input$factor2,
+      input$order1,
+      input$order2,
+      input[["response-response"]],
+      input[["response-multi_resp"]],
+      input[["strat-stratify_var"]],
+      input[["strat-strata_order"]]
+    )))
+    output$download_ready <- function(...) tryCatch({ require_current(); TRUE }, error = function(e) FALSE)
+    outputOptions(output, "download_ready", suspendWhenHidden = FALSE)
     
     responses <- multi_response_server("response", filtered_data)
     strat_info <- stratification_server("strat", filtered_data)
     
+    orders <- table_level_orders(input, filtered_data,
+      reactive(list(order1 = input$factor1, order2 = input$factor2)))
+
     # ------------------------------------------------------------
     # Dynamic inputs
     # ------------------------------------------------------------
@@ -57,7 +72,7 @@ two_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
           ns("order1"),
           paste("Order of levels (first = post-hoc reference)", input$factor1),
           choices = lev,
-          selected = lev,
+          selected = isolate(orders())[[input$factor1]] %||% lev,
           multiple = TRUE
         ),
         sprintf("Arrange the levels of %s. The first is the post-hoc reference.", input$factor1)
@@ -72,7 +87,7 @@ two_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
           ns("order2"),
           paste("Order of levels (first = post-hoc reference)", input$factor2),
           choices = lev,
-          selected = lev,
+          selected = isolate(orders())[[input$factor2]] %||% lev,
           multiple = TRUE
         ),
         sprintf("Arrange the levels of %s. The first is the post-hoc reference.", input$factor2)
@@ -84,6 +99,8 @@ two_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
     # ------------------------------------------------------------
     models <- eventReactive(input$run, {
       df <- filtered_data()
+      order1 <- orders()[[input$factor1 %||% "None"]]
+      order2 <- orders()[[input$factor2 %||% "None"]]
       req(df, input$factor1, input$factor2)
       
       resp_vals <- responses()
@@ -112,24 +129,24 @@ two_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
       
       # Order must contain ≥ 2 levels
       validate(
-        need(length(input$order1) > 1,
+        need(length(order1) > 1,
              paste0("The level order for '", input$factor1, "' must contain at least two levels."))
       )
 
       validate(
-        need(length(input$order2) > 1,
+        need(length(order2) > 1,
              paste0("The level order for '", input$factor2, "' must contain at least two levels."))
       )
 
       # Orders must match existing data levels
       validate(
-        need(all(input$order1 %in% unique(df[[input$factor1]])),
+        need(all(order1 %in% unique(df[[input$factor1]])),
              paste0("Invalid level order for '", input$factor1,
                     "'. Some selected levels are not present in the data."))
       )
 
       validate(
-        need(all(input$order2 %in% unique(df[[input$factor2]])),
+        need(all(order2 %in% unique(df[[input$factor2]])),
              paste0("Invalid level order for '", input$factor2,
                     "'. Some selected levels are not present in the data."))
       )
@@ -153,9 +170,9 @@ two_way_anova_server <- function(id, filtered_data, reset_trigger = reactive(NUL
         responses = resp_vals,
         model = "twoway_anova",
         factor1_var = input$factor1,
-        factor1_order = input$order1,
+        factor1_order = order1,
         factor2_var = input$factor2,
-        factor2_order = input$order2,
+        factor2_order = order2,
         stratification = strat_info()
       )
     })

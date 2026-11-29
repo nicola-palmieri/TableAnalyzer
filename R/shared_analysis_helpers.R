@@ -119,12 +119,13 @@ resolve_reactive <- function(value, default = NULL) {
   if (is.null(resolved)) default else resolved
 }
 
-analysis_download_guard <- function(data, run, reset_trigger = NULL) {
+analysis_download_guard <- function(data, run, reset_trigger = NULL, configuration = NULL) {
   current <- shiny::reactiveVal(FALSE)
 
   shiny::observeEvent(list(
     tryCatch(resolve_reactive(data), error = function(e) NULL),
-    resolve_reactive(reset_trigger)
+    resolve_reactive(reset_trigger),
+    resolve_reactive(configuration)
   ), {
     current(FALSE)
   }, ignoreNULL = FALSE, priority = 100)

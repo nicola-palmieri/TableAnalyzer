@@ -16,8 +16,7 @@ regression_ui <- function(id, engine = c("lm", "lmm"), allow_multi_response = FA
       uiOutput(ns("level_order")),
       uiOutput(ns("covar_selector")),
       if (engine == "lmm") uiOutput(ns("random_selector")),
-      uiOutput(ns("interaction_select")),
-      uiOutput(ns("formula_preview"))
+      uiOutput(ns("interaction_select"))
       ),
       VetmeduniAppTemplate::app_expander("Advanced options",
         stratification_ui("strat", ns)

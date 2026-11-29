@@ -17,6 +17,7 @@ mod_filter_ui <- function(id) {
     div(
       class = "ta-main-panel",
       h4("Filtered data preview"),
+      uiOutput(ns("metrics")),
       DTOutput(ns("filtered_preview"))
     )
   )

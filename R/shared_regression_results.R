@@ -203,6 +203,7 @@ assign_model_outputs <- function(output, engine, idx, model_obj, stratum_idx = N
   qq_id <- paste0("qq_", suffix)
 
   output[[summary_id]] <- renderPrint({
+    cat("Fitted model:", paste(deparse(stats::formula(model_obj)), collapse = " "), "\n\n")
     render_model_summary(engine, model_obj)
   })
 

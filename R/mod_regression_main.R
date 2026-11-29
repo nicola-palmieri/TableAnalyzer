@@ -6,7 +6,22 @@ regression_server <- function(id, data, engine = c("lm", "lmm"), allow_multi_res
 
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
-    require_current <- analysis_download_guard(data, reactive(input$run), reset_trigger)
+    require_current <- analysis_download_guard(data, reactive(input$run), reset_trigger,
+      configuration = reactive(list(
+      input$dep,
+      input$fixed,
+      input$covar,
+      input$random,
+      input$random_nested,
+      input$interactions,
+      lapply(input$fixed, function(variable) input[[paste0("order_", variable)]]),
+      input[["response-response"]],
+      input[["response-multi_resp"]],
+      input[["strat-stratify_var"]],
+      input[["strat-strata_order"]]
+    )))
+    output$download_ready <- function(...) tryCatch({ require_current(); TRUE }, error = function(e) FALSE)
+    outputOptions(output, "download_ready", suspendWhenHidden = FALSE)
     strat_info <- stratification_server("strat", data)
 
     if (allow_multi_response) {
@@ -41,6 +56,11 @@ regression_server <- function(id, data, engine = c("lm", "lmm"), allow_multi_res
       )
     })
 
+    orders <- table_level_orders(input, data, reactive({
+      if (!length(input$fixed)) return(list())
+      stats::setNames(as.list(input$fixed), paste0("order_", input$fixed))
+    }))
+
     output$level_order <- renderUI({
       req(data())
       req(input$fixed)
@@ -59,7 +79,7 @@ regression_server <- function(id, data, engine = c("lm", "lmm"), allow_multi_res
               ns(paste0("order_", var)),
               paste("Order of levels", var),
               choices = lvls,
-              selected = lvls,
+              selected = isolate(orders())[[var]] %||% lvls,
               multiple = TRUE
             ),
             sprintf(
@@ -77,7 +97,7 @@ regression_server <- function(id, data, engine = c("lm", "lmm"), allow_multi_res
       with_help_tooltip(
         selectInput(
           ns("covar"),
-          "Numeric predictors",
+          "Numeric covariates",
           choices = types$num,
           multiple = TRUE
         ),
@@ -93,7 +113,7 @@ regression_server <- function(id, data, engine = c("lm", "lmm"), allow_multi_res
           with_help_tooltip(
             selectInput(
               ns("random"),
-              "Random effect(s) (categorical)",
+              "Random intercepts",
               choices = types$fac,
               multiple = TRUE
             ),
@@ -110,11 +130,11 @@ regression_server <- function(id, data, engine = c("lm", "lmm"), allow_multi_res
     output$interaction_select <- renderUI({
       req(data())
       types <- reg_detect_types(data())
-      reg_interactions_ui(ns, input$fixed, types$fac)
+      reg_interactions_ui(ns, input$fixed, types$fac, selected = isolate(input$interactions))
     })
 
     observeEvent(data(), {
-      updateCheckboxGroupInput(session, "interactions", selected = character(0))
+      updateSelectInput(session, "interactions", selected = character(0))
     }, ignoreInit = TRUE)
 
     output$formula_preview <- renderUI({
@@ -128,7 +148,7 @@ regression_server <- function(id, data, engine = c("lm", "lmm"), allow_multi_res
         random_nested = if (engine == "lmm") isTRUE(input$random_nested) else FALSE,
         engine = engine
       )
-      reg_formula_preview_ui(ns, responses[1], rhs)
+      tagList(lapply(responses, function(response) reg_formula_preview_ui(ns, response, rhs)))
     })
 
     models <- eventReactive(input$run, {
@@ -148,7 +168,9 @@ regression_server <- function(id, data, engine = c("lm", "lmm"), allow_multi_res
 
       strat_details <- strat_info()
       
-      validate_regression_inputs(df, input, engine, strat_details)
+      configured <- reactiveValuesToList(input)
+      for (variable in input$fixed) configured[[paste0("order_", variable)]] <- orders()[[variable]]
+      validate_regression_inputs(df, configured, engine, strat_details)
 
       if (engine == "lmm") {
         df <- sanitize_random_effects(df, input$random)
@@ -156,7 +178,7 @@ regression_server <- function(id, data, engine = c("lm", "lmm"), allow_multi_res
 
       # ---- Apply user-specified factor level orders before sum-contrast fitting ----
       if (length(input$fixed) > 0) {
-        df <- apply_fixed_level_orders(df, input$fixed, input)
+        df <- apply_fixed_level_orders(df, input$fixed, configured)
       }
       
       fit_all_models(df, responses, rhs, strat_details, engine, allow_multi_response)

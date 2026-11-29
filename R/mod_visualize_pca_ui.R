@@ -48,42 +48,9 @@ visualize_pca_ui <- function(id, filtered_data = NULL) {
       title = "PCA",
       description = "Visualize multivariate structure using a PCA biplot.",
       id = ns("sidebar"),
-      VetmeduniAppTemplate::app_expander("Plot options", id = ns("options_section"),
-      tagList(
-        tagList(
-          with_help_tooltip(
-            uiOutput(ns("pca_color_ui")),
-            "Colour the samples using a grouping variable to spot patterns. Variables with more than 10 categories are not allowed."
-          )
-        ),
-        tagList(
-          conditionalPanel(
-            condition = sprintf("input['%s'] != 'None'", ns("pca_color")),
-            with_help_tooltip(
-              div(
-                style = "padding-top: 24px;",
-                checkboxInput(
-                  ns("show_ellipses"),
-                  label = "Show group ellipses",
-                  value = FALSE
-                )
-              ),
-              "Draw confidence ellipses around each colour group."
-            )
-          )
-        )
-      ),
-      with_help_tooltip(
-        selectInput(ns("pca_label"), "Label points by", choices = all_choices, selected = "None"),
-        "Add text labels from a column to identify each sample."
-      ),
-      conditionalPanel(
-        condition = sprintf("input['%s'] && input['%s'] != 'None'", ns("pca_label"), ns("pca_label")),
-        with_help_tooltip(
-          numericInput(ns("pca_label_size"), "Label size", value = 2, min = 0.5, max = 6, step = 0.5),
-          "Control how large the text labels assigned to points appear on the plot."
-        )
-      ),
+      VetmeduniAppTemplate::app_expander("Analysis setup", open = TRUE, id = ns("grouping_section"),
+        with_help_tooltip(uiOutput(ns("pca_color_ui")),
+          "Colour the samples using a grouping variable to spot patterns. Variables with more than 10 categories are not allowed."),
       with_help_tooltip(
         uiOutput(ns("pca_shape_ui")),
         "Change the point shapes using a grouping variable for extra contrast. Variables with more than 10 categories are not allowed."
@@ -96,6 +63,24 @@ visualize_pca_ui <- function(id, filtered_data = NULL) {
           selected = "None"
         ),
         "Split the plot into small multiples based on a grouping variable."
+      ),
+      ),
+      VetmeduniAppTemplate::app_expander("Plot options", id = ns("options_section"),
+      conditionalPanel(
+        condition = sprintf("input['%s'] != 'None'", ns("pca_color")),
+        with_help_tooltip(checkboxInput(ns("show_ellipses"), "Group ellipses", value = FALSE),
+          "Draw confidence ellipses around each colour group.")
+      ),
+      with_help_tooltip(
+        selectInput(ns("pca_label"), "Label points by", choices = all_choices, selected = "None"),
+        "Add text labels from a column to identify each sample."
+      ),
+      conditionalPanel(
+        condition = sprintf("input['%s'] && input['%s'] != 'None'", ns("pca_label"), ns("pca_label")),
+        with_help_tooltip(
+          numericInput(ns("pca_label_size"), "Label size", value = 2, min = 0.5, max = 6, step = 0.5),
+          "Control how large the text labels assigned to points appear on the plot."
+        )
       ),
       with_help_tooltip(
         checkboxInput(ns("show_loadings"), "Show loadings", value = FALSE),

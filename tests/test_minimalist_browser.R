@@ -47,7 +47,8 @@ test_that('the seven targeted changes work in Chrome at desktop and narrow width
     app$wait_for_idle()
     ready('upload-open_layout_example')
     app$run_js("document.getElementById('upload-open_layout_example').click()")
-    app$wait_for_js("document.querySelectorAll('#upload-layout_example tbody tr').length > 0")
+    app$wait_for_js(sprintf("document.querySelector('#upload-layout_example thead')?.textContent.includes('%s') && document.querySelectorAll('#upload-layout_example tbody tr').length > 0",
+      if (format == 'long') 'Treatment' else 'Bird_ID'), timeout = 30000)
     expect_match(app$get_text('#upload-layout_example'), paste(format, 'format'), fixed = TRUE)
     expect_true(app$get_js("document.getElementById('upload-layout_example').closest('.modal-lg') !== null"))
     capture(paste0('upload-', format, '-modal'))
@@ -59,7 +60,7 @@ test_that('the seven targeted changes work in Chrome at desktop and narrow width
   app$wait_for_js("document.querySelectorAll('#upload-layout_example tbody tr').length > 0")
   expect_match(app$get_text('#upload-layout_example'), 'wide format', fixed = TRUE)
   close_modal()
-  app$set_inputs(`upload-data_source` = 'example')
+  app$click('upload-load_example')
   app$wait_for_js("document.getElementById('upload-open_type_editor').checkVisibility()")
   app$click('upload-open_type_editor')
   ready('upload-type_cortisol')
