@@ -9,6 +9,21 @@ anova_contrast_levels <- function(contrasts, variable, n_comparisons) {
   )
 }
 
+# Ordinary external models retain their existing first-level convention; app fits
+# carry the original selected reference independently of retained model levels.
+anova_reference_index <- function(model, variable) {
+  retained <- levels(model$model[[variable]])
+  references <- attr(model, "dunnett_references")
+  reference <- if (variable %in% names(references)) references[[variable]] else retained[1]
+  index <- match(reference, retained)
+  if (!length(index) || is.na(index)) {
+    stop(sprintf(paste0("Selected Dunnett reference '%s' for '%s' is unavailable: ",
+      "it has no usable observations in this model. Requested comparisons were not computed."),
+      reference, variable))
+  }
+  index
+}
+
 #### Section: ANOVA Output Processing ####
 
 prepare_anova_outputs <- function(model_obj, factor_names) {
@@ -86,10 +101,8 @@ prepare_anova_outputs <- function(model_obj, factor_names) {
     if (f1 %in% names(model_obj$model)) {
       res <- tryCatch({
         
+        ref_idx <- anova_reference_index(model_obj, f1)
         emm <- emmeans::emmeans(model_obj, specs = as.formula(paste("~", f1_spec)))
-        
-        ref_lvl <- levels(model_obj$model[[f1]])[1]
-        ref_idx <- which(levels(model_obj$model[[f1]]) == ref_lvl)
         
         # Only reference-vs-others contrasts (clean, robust)
         contrasts <- emmeans::contrast(emm, method = "trt.vs.ctrl", ref = ref_idx, enhance.levels = FALSE)
@@ -119,13 +132,9 @@ prepare_anova_outputs <- function(model_obj, factor_names) {
     f1_spec <- anova_protect_vars(f1)
     f2_spec <- anova_protect_vars(f2)
     
-    # Identify reference level of f2
-    f2_levels <- levels(model_obj$model[[f2]])
-    ref_lvl <- f2_levels[1]
-    ref_idx <- which(f2_levels == ref_lvl)
-    
     # Compute nested emmeans: f2 within each f1 level
     res_nested <- tryCatch({
+      ref_idx <- anova_reference_index(model_obj, f2)
       
       emm_nested <- emmeans::emmeans(
         model_obj,

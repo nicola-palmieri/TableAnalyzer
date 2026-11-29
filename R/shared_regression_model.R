@@ -57,61 +57,69 @@ reg_display_summary <- function(model, engine = c("lm", "lmm")) {
   engine <- match.arg(engine)
 
   if (engine == "lm") {
-    anova_obj <- car::Anova(model, type = 3)
-    raw_anova_lines <- capture.output(anova_obj)
-    signif_idx <- grep("^Signif\\. codes", raw_anova_lines)
-    if (length(signif_idx) > 0) {
-      remove_idx <- c(signif_idx - 1, signif_idx)
-      signif_lines <- raw_anova_lines[remove_idx]
-    } else {
-      signif_lines <- character(0)
-    }
-    anova_tbl <- as.data.frame(anova_obj)
-    formatted_anova <- format_anova_numeric_columns(anova_tbl)
-    formatted_anova <- format_anova_f_column(formatted_anova)
-    formatted_anova <- format_anova_p_column(formatted_anova)
-    aout <- capture.output(print(formatted_anova))
-    header_lines <- c(
-      "Anova Table (Type III tests)",
-      "",
-      paste("Response:", all.vars(formula(model))[1]),
-      ""
-    )
-    table_lines <- c(header_lines, aout)
-    if (length(signif_lines) > 0) {
-      table_lines <- c(table_lines, "", signif_lines)
-    }
-    cat(paste(table_lines, collapse = "\n"), "\n\n")
+    tryCatch({
+      anova_obj <- car::Anova(model, type = 3)
+      raw_anova_lines <- capture.output(anova_obj)
+      signif_idx <- grep("^Signif\\. codes", raw_anova_lines)
+      if (length(signif_idx) > 0) {
+        remove_idx <- c(signif_idx - 1, signif_idx)
+        signif_lines <- raw_anova_lines[remove_idx]
+      } else {
+        signif_lines <- character(0)
+      }
+      anova_tbl <- as.data.frame(anova_obj)
+      formatted_anova <- format_anova_numeric_columns(anova_tbl)
+      formatted_anova <- format_anova_f_column(formatted_anova)
+      formatted_anova <- format_anova_p_column(formatted_anova)
+      aout <- capture.output(print(formatted_anova))
+      header_lines <- c(
+        "Anova Table (Type III tests)",
+        "",
+        paste("Response:", all.vars(formula(model))[1]),
+        ""
+      )
+      table_lines <- c(header_lines, aout)
+      if (length(signif_lines) > 0) {
+        table_lines <- c(table_lines, "", signif_lines)
+      }
+      cat(paste(table_lines, collapse = "\n"), "\n\n")
+    }, error = function(e) {
+      cat("Type III tests failed: ", conditionMessage(e), "\n\n", sep = "")
+    })
 
     coef_lines <- format_coef_matrix_lines(summary(model)$coefficients)
     cat("Coefficients:\n")
     cat(paste(coef_lines, collapse = "\n"), "\n")
   } else {
-    anova_obj <- anova(model, type = 3)
-    raw_anova_lines <- capture.output(anova_obj)
-    signif_idx <- grep("^Signif\\. codes", raw_anova_lines)
-    if (length(signif_idx) > 0) {
-      remove_idx <- c(signif_idx - 1, signif_idx)
-      signif_lines <- raw_anova_lines[remove_idx]
-    } else {
-      signif_lines <- character(0)
-    }
-    anova_tbl <- as.data.frame(anova_obj)
-    formatted_anova <- format_anova_numeric_columns(anova_tbl)
-    formatted_anova <- format_anova_f_column(formatted_anova)
-    formatted_anova <- format_anova_p_column(formatted_anova)
-    aout <- capture.output(print(formatted_anova))
-    heading_lines <- attr(anova_obj, "heading")
-    header_lines <- if (!is.null(heading_lines) && length(heading_lines) > 0) {
-      c(heading_lines, "")
-    } else {
-      character(0)
-    }
-    table_lines <- c(header_lines, aout)
-    if (length(signif_lines) > 0) {
-      table_lines <- c(table_lines, "", signif_lines)
-    }
-    cat(paste(table_lines, collapse = "\n"), "\n\n")
+    tryCatch({
+      anova_obj <- anova(model, type = 3)
+      raw_anova_lines <- capture.output(anova_obj)
+      signif_idx <- grep("^Signif\\. codes", raw_anova_lines)
+      if (length(signif_idx) > 0) {
+        remove_idx <- c(signif_idx - 1, signif_idx)
+        signif_lines <- raw_anova_lines[remove_idx]
+      } else {
+        signif_lines <- character(0)
+      }
+      anova_tbl <- as.data.frame(anova_obj)
+      formatted_anova <- format_anova_numeric_columns(anova_tbl)
+      formatted_anova <- format_anova_f_column(formatted_anova)
+      formatted_anova <- format_anova_p_column(formatted_anova)
+      aout <- capture.output(print(formatted_anova))
+      heading_lines <- attr(anova_obj, "heading")
+      header_lines <- if (!is.null(heading_lines) && length(heading_lines) > 0) {
+        c(heading_lines, "")
+      } else {
+        character(0)
+      }
+      table_lines <- c(header_lines, aout)
+      if (length(signif_lines) > 0) {
+        table_lines <- c(table_lines, "", signif_lines)
+      }
+      cat(paste(table_lines, collapse = "\n"), "\n\n")
+    }, error = function(e) {
+      cat("Type III tests failed: ", conditionMessage(e), "\n\n", sep = "")
+    })
 
     rand_var <- tryCatch(lme4::VarCorr(model), error = function(e) NULL)
     cat("Random effects:\n")

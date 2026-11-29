@@ -53,13 +53,20 @@ prepare_stratified_anova <- function(
 
   build_formula <- function(resp) stats::as.formula(paste(anova_protect_vars(resp), "~", rhs))
   contrast_vars <- c(factor1_var, factor2_var)
+  # Retain the selected reference before response/stratum-specific levels are dropped.
+  references <- stats::setNames(vapply(contrast_vars, function(variable) {
+    values <- df[[variable]]
+    if (is.factor(values)) levels(values)[1] else levels(factor(values))[1]
+  }, character(1)), contrast_vars)
   safe_fit <- purrr::safely(function(fml, data) {
     data <- prepare_model_data(data, fml, all.vars(fml)[1])
-    stats::lm(
+    fitted <- stats::lm(
       fml,
       data = data,
       contrasts = build_sum_contrasts(data, contrast_vars)
     )
+    attr(fitted, "dunnett_references") <- references
+    fitted
   })
 
   base_info <- list(
